@@ -11,12 +11,32 @@ import PageClient from './page.client'
 export const dynamic = 'force-static'
 export const revalidate = 600
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<{ lang?: string; category?: string }>
+}
+
+export default async function Page({ searchParams }: Props) {
+  const { lang, category } = await searchParams
+  const locale = lang === 'hi' ? 'hi' : 'en'
   const payload = await getPayload({ config: configPromise })
+
+  let categoryID: number | undefined
+  if (category) {
+    const matchedCategory = await payload.find({
+      collection: 'categories',
+      depth: 0,
+      limit: 1,
+      where: { slug: { equals: category } },
+    })
+    categoryID = matchedCategory.docs[0]?.id
+  }
 
   const posts = await payload.find({
     collection: 'posts',
     depth: 1,
+    draft: false,
+    fallbackLocale: 'en',
+    locale,
     limit: 12,
     overrideAccess: false,
     select: {
@@ -25,14 +45,21 @@ export default async function Page() {
       categories: true,
       meta: true,
     },
+    ...(categoryID ? { where: { categories: { contains: categoryID } } } : {}),
   })
 
+  const heading = locale === 'hi' ? 'ताज़ा कहानियाँ' : 'Latest stories'
+
   return (
-    <div className="pt-24 pb-24">
+    <div className="min-h-screen bg-white pb-24 pt-12">
       <PageClient />
-      <div className="container mb-16">
-        <div className="prose dark:prose-invert max-w-none">
-          <h1>Posts</h1>
+      <div className="container mb-10">
+        <p className="mb-3 text-xs font-black uppercase tracking-[0.2em] text-emerald-800">
+          Startup Media / Newsroom
+        </p>
+        <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-5">
+          <h1 className="text-4xl font-black tracking-tight text-slate-950">{heading}</h1>
+          <p className="text-sm text-slate-500">{posts.totalDocs} {locale === 'hi' ? 'लेख' : 'stories'}</p>
         </div>
       </div>
 
@@ -45,9 +72,11 @@ export default async function Page() {
         />
       </div>
 
-      <CollectionArchive posts={posts.docs} />
-
       <div className="container">
+        <CollectionArchive posts={posts.docs} />
+      </div>
+
+      <div className="container mt-10">
         {posts.totalPages > 1 && posts.page && (
           <Pagination page={posts.page} totalPages={posts.totalPages} />
         )}
@@ -58,6 +87,6 @@ export default async function Page() {
 
 export function generateMetadata(): Metadata {
   return {
-    title: `Payload Website Template Posts`,
+    title: 'Startup Media — Latest Stories',
   }
 }
