@@ -72,6 +72,7 @@ export interface Config {
     media: Media;
     categories: Category;
     users: User;
+    subscribers: Subscriber;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -94,6 +95,7 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
+    subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -152,6 +154,8 @@ export interface UserAuthOperations {
   };
 }
 /**
+ * Manage public website pages and landing-page content.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "pages".
  */
@@ -221,6 +225,8 @@ export interface Page {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Manage English and Hindi articles, drafts, contributors and publication status.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "posts".
  */
@@ -274,6 +280,8 @@ export interface Post {
   _status?: ('draft' | 'published') | null;
 }
 /**
+ * Public images used across published stories, author profiles and the website.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "media".
  */
@@ -393,6 +401,8 @@ export interface FolderInterface {
   createdAt: string;
 }
 /**
+ * Organise the newsroom into topics such as Startups, Funding, Technology and Business.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "categories".
  */
@@ -417,6 +427,8 @@ export interface Category {
   createdAt: string;
 }
 /**
+ * Manage administrator, editor, author and co-author accounts.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "users".
  */
@@ -427,6 +439,10 @@ export interface User {
    * Only administrators can assign or change editorial roles.
    */
   role: 'admin' | 'editor' | 'author' | 'co-author';
+  /**
+   * Date the Startup Media account invitation email was sent.
+   */
+  invitationSentAt?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -781,6 +797,27 @@ export interface Form {
   createdAt: string;
 }
 /**
+ * Newsletter subscribers, consent and email confirmation status.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers".
+ */
+export interface Subscriber {
+  id: number;
+  email: string;
+  name?: string | null;
+  status: 'pending' | 'confirmed' | 'unsubscribed';
+  source?: ('website' | 'admin' | 'import') | null;
+  consentGiven?: boolean | null;
+  consentAt?: string | null;
+  subscribedAt?: string | null;
+  confirmedAt?: string | null;
+  confirmationTokenHash?: string | null;
+  confirmationExpiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
@@ -989,6 +1026,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'users';
         value: number | User;
+      } | null)
+    | ({
+        relationTo: 'subscribers';
+        value: number | Subscriber;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1339,6 +1380,7 @@ export interface CategoriesSelect<T extends boolean = true> {
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
   role?: T;
+  invitationSentAt?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1356,6 +1398,24 @@ export interface UsersSelect<T extends boolean = true> {
         createdAt?: T;
         expiresAt?: T;
       };
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "subscribers_select".
+ */
+export interface SubscribersSelect<T extends boolean = true> {
+  email?: T;
+  name?: T;
+  status?: T;
+  source?: T;
+  consentGiven?: T;
+  consentAt?: T;
+  subscribedAt?: T;
+  confirmedAt?: T;
+  confirmationTokenHash?: T;
+  confirmationExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1633,6 +1693,8 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   createdAt?: T;
 }
 /**
+ * Manage the public website navigation and topic links.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "header".
  */
@@ -1662,6 +1724,8 @@ export interface Header {
   createdAt?: string | null;
 }
 /**
+ * Manage footer links displayed on the public website.
+ *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "footer".
  */
