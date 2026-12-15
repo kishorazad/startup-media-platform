@@ -1,41 +1,91 @@
 'use client'
-import { useHeaderTheme } from '@/providers/HeaderTheme'
+
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 
 import type { Header } from '@/payload-types'
-
-import { Logo } from '@/components/Logo/Logo'
-import { HeaderNav } from './Nav'
 
 interface HeaderClientProps {
   data: Header
 }
 
+const primaryLinks = [
+  { label: 'Latest', href: '/posts' },
+  { label: 'Startups', href: '/posts?topic=startups' },
+  { label: 'Funding', href: '/posts?topic=funding' },
+  { label: 'Technology', href: '/posts?topic=technology' },
+  { label: 'Business', href: '/posts?topic=business' },
+  { label: 'Leadership', href: '/posts?topic=leadership' },
+]
+
 export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
-  /* Storing the value in a useState to avoid hydration errors */
-  const [theme, setTheme] = useState<string | null>(null)
-  const { headerTheme, setHeaderTheme } = useHeaderTheme()
-  const pathname = usePathname()
-
-  useEffect(() => {
-    setHeaderTheme(null)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname])
-
-  useEffect(() => {
-    if (headerTheme && headerTheme !== theme) setTheme(headerTheme)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [headerTheme])
+  const pathname = usePathname() || '/'
+  const englishHref = pathname === '/' ? '/?lang=en' : `${pathname}?lang=en`
+  const hindiHref = pathname === '/' ? '/?lang=hi' : `${pathname}?lang=hi`
 
   return (
-    <header className="container relative z-20   " {...(theme ? { 'data-theme': theme } : {})}>
-      <div className="py-8 flex justify-between">
-        <Link href="/">
-          <Logo loading="eager" priority="high" className="invert dark:invert-0" />
+    <header
+      className="relative z-20 border-b border-slate-200 bg-white text-slate-950"
+      data-has-cms-navigation={Boolean(data?.navItems?.length)}
+    >
+      <div className="border-b border-slate-100 bg-slate-50">
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:px-6 lg:px-8">
+          <span>News, ideas and insight for builders</span>
+          <div className="flex items-center gap-3">
+            <Link href={englishHref} className="hover:text-emerald-700">EN</Link>
+            <span className="text-slate-300">|</span>
+            <Link href={hindiHref} className="hover:text-emerald-700">हिंदी</Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
+        <Link href="/" className="min-w-max" aria-label="Startup Media home">
+          <span className="block text-2xl font-black tracking-[-0.06em] text-slate-950 sm:text-3xl">
+            Startup<span className="text-emerald-700">Media</span>
+          </span>
+          <span className="mt-0.5 block text-[9px] font-bold uppercase tracking-[0.24em] text-slate-500">
+            Stories that move business
+          </span>
         </Link>
-        <HeaderNav data={data} />
+
+        <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center gap-5 lg:flex">
+          {primaryLinks.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="whitespace-nowrap text-[13px] font-semibold text-slate-700 transition hover:text-emerald-700"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex min-w-max items-center gap-2">
+          <Link
+            href="/search"
+            className="hidden rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:border-emerald-700 hover:text-emerald-700 sm:inline-flex"
+          >
+            Search
+          </Link>
+          <Link
+            href="/admin"
+            className="rounded-full bg-slate-950 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-800"
+          >
+            Editor Login
+          </Link>
+        </div>
+      </div>
+
+      <div className="border-t border-slate-100 lg:hidden">
+        <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 py-3 text-xs font-semibold text-slate-700 sm:px-6">
+          {primaryLinks.map((item) => (
+            <Link key={item.label} href={item.href} className="whitespace-nowrap hover:text-emerald-700">
+              {item.label}
+            </Link>
+          ))}
+        </nav>
       </div>
     </header>
   )
