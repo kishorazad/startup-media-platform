@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto'
 import { NextResponse } from 'next/server'
+import type { Where } from 'payload'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import type { Post } from '@/payload-types'
@@ -38,7 +39,7 @@ export async function GET(request: Request) {
 
   try {
     const payload = await getPayload({ config: configPromise })
-    const and: Array<Record<string, unknown>> = [{ _status: { equals: 'published' } }]
+    const and: Where[] = [{ _status: { equals: 'published' } }]
     if (since) and.push({ publishedAt: { greater_than: since.toISOString() } })
 
     const result = await payload.find({
