@@ -88,3 +88,8 @@ export const postsUpdateAccess: Access = ({ req }) => {
     ],
   }
 }
+
+export const pagesReadAccess: Access = ({ req }) => {
+  if (isStaffUser(req.user)) return true
+  return { _status: { equals: 'published' } }
+}
