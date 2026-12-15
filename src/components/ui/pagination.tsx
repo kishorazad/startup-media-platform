@@ -2,8 +2,9 @@ import type { ButtonProps } from '@/components/ui/button'
 
 import { buttonVariants } from '@/components/ui/button'
 import { cn } from '@/utilities/ui'
-import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
+import Link from 'next/link'
 import * as React from 'react'
+import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 
 const Pagination = ({ className, ...props }: React.ComponentProps<'nav'>) => (
   <nav
@@ -26,17 +27,20 @@ const PaginationItem: React.FC<
 
 type PaginationLinkProps = {
   isActive?: boolean
+  disabled?: boolean
+  href: string
 } & Pick<ButtonProps, 'size'> &
-  React.ComponentProps<'button'>
+  Omit<React.ComponentProps<typeof Link>, 'href'>
 
-const PaginationLink = ({ className, isActive, size = 'icon', ...props }: PaginationLinkProps) => (
-  <button
+const PaginationLink = ({ className, isActive, disabled, href, size = 'icon', ...props }: PaginationLinkProps) => (
+  <Link
+    href={href}
     aria-current={isActive ? 'page' : undefined}
+    aria-disabled={disabled || undefined}
+    tabIndex={disabled ? -1 : props.tabIndex}
     className={cn(
-      buttonVariants({
-        size,
-        variant: isActive ? 'outline' : 'ghost',
-      }),
+      buttonVariants({ size, variant: isActive ? 'outline' : 'ghost' }),
+      disabled && 'pointer-events-none opacity-50',
       className,
     )}
     {...props}

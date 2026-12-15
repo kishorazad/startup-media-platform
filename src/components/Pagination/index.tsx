@@ -1,11 +1,13 @@
-'use client'
-
 import {
-  Pagination as PaginationComponent, PaginationContent, PaginationEllipsis, PaginationItem,
-  PaginationLink, PaginationNext, PaginationPrevious,
+  Pagination as PaginationComponent,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPrevious,
 } from '@/components/ui/pagination'
 import { cn } from '@/utilities/ui'
-import { useRouter } from 'next/navigation'
 import React from 'react'
 
 export const Pagination: React.FC<{
@@ -17,7 +19,6 @@ export const Pagination: React.FC<{
   category?: string
   filters?: Record<string, string>
 }> = ({ className, page, totalPages, basePath = '/posts', locale = 'en', category, filters }) => {
-  const router = useRouter()
   const safePage = Math.max(1, page)
   const safeTotalPages = Math.max(1, totalPages)
   const hasNextPage = safePage < safeTotalPages
@@ -31,27 +32,27 @@ export const Pagination: React.FC<{
     if (basePath === '/posts' && category) params.set('category', category)
     if (basePath === '/posts') {
       const query = params.toString()
-      return targetPage === 1 ? `/posts?${query}` : `/posts/page/${targetPage}?${query}`
+      return targetPage === 1 ? '/posts?' + query : '/posts/page/' + targetPage + '?' + query
     }
     Object.entries(filters || {}).forEach(([key, value]) => { if (value) params.set(key, value) })
     if (targetPage > 1) params.set('page', String(targetPage))
-    return `${basePath}?${params.toString()}`
+    return basePath + '?' + params.toString()
   }
-  const goTo = (targetPage: number) => {
-    if (targetPage >= 1 && targetPage <= safeTotalPages) router.push(hrefForPage(targetPage))
-  }
+
+  const previousHref = hrefForPage(hasPrevPage ? safePage - 1 : safePage)
+  const nextHref = hrefForPage(hasNextPage ? safePage + 1 : safePage)
 
   return (
     <div className={cn('my-12', className)}>
       <PaginationComponent>
         <PaginationContent>
-          <PaginationItem><PaginationPrevious disabled={!hasPrevPage} onClick={() => goTo(safePage - 1)} /></PaginationItem>
+          <PaginationItem><PaginationPrevious href={previousHref} disabled={!hasPrevPage} /></PaginationItem>
           {hasExtraPrevPages ? <PaginationItem><PaginationEllipsis /></PaginationItem> : null}
-          {hasPrevPage ? <PaginationItem><PaginationLink onClick={() => goTo(safePage - 1)}>{safePage - 1}</PaginationLink></PaginationItem> : null}
-          <PaginationItem><PaginationLink isActive>{safePage}</PaginationLink></PaginationItem>
-          {hasNextPage ? <PaginationItem><PaginationLink onClick={() => goTo(safePage + 1)}>{safePage + 1}</PaginationLink></PaginationItem> : null}
+          {hasPrevPage ? <PaginationItem><PaginationLink href={hrefForPage(safePage - 1)}>{safePage - 1}</PaginationLink></PaginationItem> : null}
+          <PaginationItem><PaginationLink href={hrefForPage(safePage)} isActive>{safePage}</PaginationLink></PaginationItem>
+          {hasNextPage ? <PaginationItem><PaginationLink href={hrefForPage(safePage + 1)}>{safePage + 1}</PaginationLink></PaginationItem> : null}
           {hasExtraNextPages ? <PaginationItem><PaginationEllipsis /></PaginationItem> : null}
-          <PaginationItem><PaginationNext disabled={!hasNextPage} onClick={() => goTo(safePage + 1)} /></PaginationItem>
+          <PaginationItem><PaginationNext href={nextHref} disabled={!hasNextPage} /></PaginationItem>
         </PaginationContent>
       </PaginationComponent>
     </div>
