@@ -232,6 +232,7 @@ export async function POST(request: Request) {
               ? (source.category as { id?: number }).id : source.category
             await payload.create({
               collection: 'videos',
+              draft: true,
               overrideAccess: true,
               locale: item.language === 'hi' ? 'hi' : 'en',
               data: {
