@@ -6,11 +6,9 @@ import { getPayload } from 'payload'
 import React from 'react'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 
-import type { Category, Post } from '@/payload-types'
+import type { Category, Post, Video } from '@/payload-types'
 
-type HomeProps = {
-  searchParams: Promise<{ lang?: string }>
-}
+type HomeProps = { searchParams: Promise<{ lang?: string }> }
 
 const copy = {
   en: {
@@ -19,10 +17,13 @@ const copy = {
     featured: 'Editor’s picks',
     latest: 'The latest stories',
     viewAll: 'View all stories',
-    read: 'Read story',
     noStories: 'Your newsroom is ready. Publish the first story from the editorial dashboard.',
     admin: 'Open editorial dashboard',
     trending: 'Explore the conversation',
+    videoHeading: 'Watch, listen and learn',
+    videoIntro: 'Founder interviews, technology explainers and event coverage.',
+    partners: 'News and video partners',
+    topics: 'Explore every topic',
   },
   hi: {
     eyebrow: 'कल को आकार देने वाली कहानियाँ',
@@ -30,12 +31,24 @@ const copy = {
     featured: 'संपादक की पसंद',
     latest: 'ताज़ा कहानियाँ',
     viewAll: 'सभी कहानियाँ देखें',
-    read: 'कहानी पढ़ें',
     noStories: 'आपका न्यूज़रूम तैयार है। एडिटोरियल डैशबोर्ड से पहली कहानी प्रकाशित करें।',
     admin: 'एडिटोरियल डैशबोर्ड खोलें',
     trending: 'चर्चित विषय',
+    videoHeading: 'वीडियो, बातचीत और विचार',
+    videoIntro: 'संस्थापक इंटरव्यू, टेक्नोलॉजी एक्सप्लेनर और इवेंट कवरेज।',
+    partners: 'हमारे न्यूज़ और वीडियो स्रोत',
+    topics: 'सभी विषय देखें',
   },
 } as const
+
+const shelfDefinitions = [
+  { slug: 'startups', en: 'Startup stories', hi: 'स्टार्टअप कहानियाँ', kicker: 'STARTUPS' },
+  { slug: 'funding', en: 'Funding & investment', hi: 'फंडिंग और निवेश', kicker: 'FUNDING' },
+  { slug: 'technology', en: 'Technology & AI', hi: 'टेक्नोलॉजी और एआई', kicker: 'TECHNOLOGY' },
+  { slug: 'business', en: 'Business & leadership', hi: 'बिज़नेस और लीडरशिप', kicker: 'BUSINESS' },
+  { slug: 'founder-stories', en: 'Founder voices', hi: 'संस्थापकों की आवाज़', kicker: 'PEOPLE' },
+  { slug: 'climate-tech', en: 'Climate & impact', hi: 'क्लाइमेट और प्रभाव', kicker: 'IMPACT' },
+]
 
 function getPostImage(post: Post): { url: string; alt: string } | null {
   const hero = typeof post.heroImage === 'object' && post.heroImage ? post.heroImage : null
@@ -60,32 +73,19 @@ function getAuthors(post: Post): string {
 function dateLabel(date: string | null | undefined, locale: 'en' | 'hi'): string {
   if (!date) return locale === 'hi' ? 'हाल ही में' : 'Recently'
   return new Intl.DateTimeFormat(locale === 'hi' ? 'hi-IN' : 'en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+    day: 'numeric', month: 'short', year: 'numeric',
   }).format(new Date(date))
 }
 
 function StoryImage({ post, priority = false }: { post: Post; priority?: boolean }) {
   const image = getPostImage(post)
   if (!image) {
-    return (
-      <div className="flex h-full min-h-48 items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950 text-4xl font-black tracking-tight text-white">
-        SM
-      </div>
-    )
+    return <div className="flex h-full min-h-48 items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950 text-4xl font-black text-white">SM</div>
   }
-
   return (
-    <Image
-      src={image.url}
-      alt={image.alt}
-      fill
-      priority={priority}
-      unoptimized
+    <Image src={image.url} alt={image.alt} fill priority={priority} unoptimized
       sizes="(max-width: 768px) 100vw, (max-width: 1200px) 60vw, 760px"
-      className="object-cover transition duration-500 group-hover:scale-[1.03]"
-    />
+      className="object-cover transition duration-500 group-hover:scale-[1.03]" />
   )
 }
 
@@ -93,8 +93,7 @@ function StoryMeta({ post, locale }: { post: Post; locale: 'en' | 'hi' }) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] font-medium text-slate-500">
       <span className="font-bold uppercase tracking-[0.12em] text-emerald-700">{getCategory(post)}</span>
-      <span aria-hidden="true">•</span>
-      <span>{getAuthors(post)}</span>
+      <span aria-hidden="true">•</span><span>{getAuthors(post)}</span>
       <span aria-hidden="true">•</span>
       <time dateTime={post.publishedAt || post.createdAt}>{dateLabel(post.publishedAt || post.createdAt, locale)}</time>
     </div>
@@ -102,20 +101,33 @@ function StoryMeta({ post, locale }: { post: Post; locale: 'en' | 'hi' }) {
 }
 
 function StoryCard({ post, locale }: { post: Post; locale: 'en' | 'hi' }) {
-  const summary = post.meta?.description
   return (
     <article className="group min-w-0">
       <Link href={`/posts/${post.slug}?lang=${locale}`} className="block">
-        <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-100">
-          <StoryImage post={post} />
-        </div>
+        <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-slate-100"><StoryImage post={post} /></div>
         <StoryMeta post={post} locale={locale} />
-        <h3 className="mt-2 text-lg font-extrabold leading-snug tracking-tight text-slate-950 transition group-hover:text-emerald-800">
-          {post.title}
-        </h3>
-        {summary ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{summary}</p> : null}
+        <h3 className="mt-2 text-lg font-extrabold leading-snug tracking-tight text-slate-950 transition group-hover:text-emerald-800">{post.title}</h3>
+        {post.meta?.description ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{post.meta.description}</p> : null}
       </Link>
     </article>
+  )
+}
+
+function VideoCard({ video }: { video: Video }) {
+  const thumbnail = video.thumbnailUrl || (video.provider === 'youtube' && video.videoId
+    ? `https://i.ytimg.com/vi/${video.videoId}/hqdefault.jpg`
+    : null)
+  return (
+    <Link href={`/videos/${video.slug}`} className="group">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-800">
+        {thumbnail ? <Image src={thumbnail} alt={video.title} fill unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
+          <div className="flex h-full items-center justify-center text-xs font-bold text-emerald-100">STARTUP MEDIA VIDEO</div>
+        )}
+        <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-[10px] font-bold uppercase text-white">{video.videoType}</span>
+      </div>
+      <p className="mt-3 text-[10px] font-bold uppercase tracking-wider text-emerald-300">{video.channelName || 'Startup Media'}</p>
+      <h3 className="mt-1 text-lg font-extrabold leading-snug text-white group-hover:text-emerald-300">{video.title}</h3>
+    </Link>
   )
 }
 
@@ -125,44 +137,54 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const labels = copy[locale]
   const payload = await getPayload({ config: configPromise })
 
-  const [postsResult, categoriesResult] = await Promise.all([
+  const [postsResult, categoriesResult, videosResult, partnerResult] = await Promise.all([
     payload.find({
-      collection: 'posts',
-      depth: 2,
-      draft: false,
-      fallbackLocale: 'en',
-      limit: 10,
-      locale,
-      overrideAccess: false,
-      sort: '-publishedAt',
+      collection: 'posts', depth: 2, draft: false, fallbackLocale: 'en',
+      limit: 40, locale, overrideAccess: false, sort: '-publishedAt',
+    }),
+    payload.find({ collection: 'categories', depth: 0, limit: 100, overrideAccess: false, sort: 'title' }),
+    payload.find({
+      collection: 'videos', depth: 1, draft: false, limit: 6, overrideAccess: false,
+      sort: '-publishedAt', where: { _status: { equals: 'published' } },
     }),
     payload.find({
-      collection: 'categories',
-      depth: 0,
-      limit: 10,
-      overrideAccess: false,
-      sort: 'title',
+      collection: 'news-sources', depth: 0, limit: 12, overrideAccess: true,
+      where: { active: { equals: true }, showOnHomepage: { equals: true } },
     }),
   ])
 
   const posts = postsResult.docs as Post[]
   const featured = posts[0]
   const sideStories = posts.slice(1, 4)
-  const latestStories = posts.slice(4)
+  const latestStories = posts.slice(4, 10)
   const categories = categoriesResult.docs as Category[]
+  const videos = videosResult.docs as Video[]
+  const partners = partnerResult.docs as Array<{ id: number; name: string; homepageUrl?: string | null }>
+  const shelves = shelfDefinitions.map((shelf) => ({
+    ...shelf,
+    posts: posts.filter((post) => (post.categories || []).some((item) =>
+      typeof item === 'object' && item !== null && item.slug === shelf.slug,
+    )).slice(0, 3),
+  })).filter((shelf) => shelf.posts.length > 0)
+
+  const jsonLD = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsMediaOrganization',
+    name: 'Startup Media',
+    url: process.env.NEXT_PUBLIC_SERVER_URL,
+    knowsLanguage: ['en', 'hi'],
+    publishingPrinciples: `${process.env.NEXT_PUBLIC_SERVER_URL || ''}/editorial-policy`,
+  }
 
   return (
     <main className="min-h-screen bg-white text-slate-950">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
       <section className="border-b border-slate-200 bg-[#f7f8f6]">
         <div className="mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 lg:px-8 lg:pb-14 lg:pt-16">
           <p className="text-[11px] font-black uppercase tracking-[0.24em] text-emerald-800">{labels.eyebrow}</p>
           <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <h1 className="max-w-4xl text-4xl font-black leading-[1.05] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-6xl">
-              {labels.heading}
-            </h1>
-            <Link href="/posts" className="w-fit border-b-2 border-emerald-700 pb-1 text-sm font-bold text-slate-900 hover:text-emerald-800">
-              {labels.viewAll} →
-            </Link>
+            <h1 className="max-w-4xl text-4xl font-black leading-[1.05] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-6xl">{labels.heading}</h1>
+            <Link href="/posts" className="w-fit border-b-2 border-emerald-700 pb-1 text-sm font-bold text-slate-900 hover:text-emerald-800">{labels.viewAll} →</Link>
           </div>
         </div>
       </section>
@@ -171,14 +193,9 @@ export default async function HomePage({ searchParams }: HomeProps) {
         {categories.length > 0 ? (
           <nav aria-label="Topics" className="mb-9 flex flex-wrap gap-2">
             {categories.map((category) => (
-              <Link
-                key={category.id}
-                href={`/categories/${category.slug}?lang=${locale}`}
-                className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
-              >
-                {category.title}
-              </Link>
+              <Link key={category.id} href={`/categories/${category.slug}?lang=${locale}`} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800">{category.title}</Link>
             ))}
+            <Link href="/categories" className="rounded-full border border-emerald-800 px-4 py-2 text-xs font-bold text-emerald-800">{labels.topics} →</Link>
           </nav>
         ) : null}
 
@@ -191,22 +208,15 @@ export default async function HomePage({ searchParams }: HomeProps) {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
               <article className="group">
                 <Link href={`/posts/${featured.slug}?lang=${locale}`} className="block">
-                  <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100">
-                    <StoryImage post={featured} priority />
-                  </div>
+                  <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100"><StoryImage post={featured} priority /></div>
                   <StoryMeta post={featured} locale={locale} />
-                  <h2 className="mt-3 max-w-4xl text-3xl font-black leading-tight tracking-[-0.04em] text-slate-950 transition group-hover:text-emerald-800 sm:text-4xl">
-                    {featured.title}
-                  </h2>
-                  {featured.meta?.description ? (
-                    <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{featured.meta.description}</p>
-                  ) : null}
+                  <h2 className="mt-3 max-w-4xl text-3xl font-black leading-tight tracking-[-0.04em] text-slate-950 transition group-hover:text-emerald-800 sm:text-4xl">{featured.title}</h2>
+                  {featured.meta?.description ? <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{featured.meta.description}</p> : null}
                 </Link>
               </article>
-
               <aside aria-label={labels.trending} className="border-t border-slate-200 lg:border-l lg:border-t-0 lg:pl-7">
                 <h2 className="mb-2 text-xs font-black uppercase tracking-[0.2em] text-slate-950">{labels.trending}</h2>
-                {sideStories.length > 0 ? (
+                {sideStories.length ? (
                   <div className="divide-y divide-slate-200">
                     {sideStories.map((post, index) => (
                       <article key={post.id} className="py-5">
@@ -218,18 +228,14 @@ export default async function HomePage({ searchParams }: HomeProps) {
                       </article>
                     ))}
                   </div>
-                ) : (
-                  <p className="py-6 text-sm text-slate-500">{labels.noStories}</p>
-                )}
+                ) : <p className="py-6 text-sm text-slate-500">{labels.noStories}</p>}
               </aside>
             </div>
           </>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center">
             <p className="mx-auto max-w-xl text-lg font-semibold text-slate-700">{labels.noStories}</p>
-            <Link href="/admin" className="mt-5 inline-flex rounded-full bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800">
-              {labels.admin}
-            </Link>
+            <Link href="/admin" className="mt-5 inline-flex rounded-full bg-slate-950 px-5 py-3 text-sm font-bold text-white hover:bg-emerald-800">{labels.admin}</Link>
           </div>
         )}
       </section>
@@ -238,14 +244,50 @@ export default async function HomePage({ searchParams }: HomeProps) {
         <section id="latest" className="border-t border-slate-200 bg-slate-50">
           <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
             <div className="mb-7 flex items-end justify-between">
-              <div>
-                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-800">{labels.eyebrow}</p>
-                <h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">{labels.latest}</h2>
-              </div>
+              <div><p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-800">{labels.eyebrow}</p><h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">{labels.latest}</h2></div>
               <Link href="/posts" className="text-sm font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
             </div>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-              {latestStories.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{latestStories.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}</div>
+          </div>
+        </section>
+      ) : null}
+
+      {shelves.map((shelf) => (
+        <section key={shelf.slug} className="border-t border-slate-200 bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <div className="mb-6 flex items-end justify-between border-b border-slate-200 pb-3">
+              <div><p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800">{shelf.kicker} / STARTUP MEDIA</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{locale === 'hi' ? shelf.hi : shelf.en}</h2></div>
+              <Link href={`/categories/${shelf.slug}?lang=${locale}`} className="text-xs font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
+            </div>
+            <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">{shelf.posts.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}</div>
+          </div>
+        </section>
+      ))}
+
+      <section className="border-y border-slate-200 bg-[#10251e] text-white">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mb-7 flex items-end justify-between gap-4">
+            <div><p className="text-[10px] font-black uppercase tracking-[0.22em] text-emerald-300">WATCH / STARTUP MEDIA</p><h2 className="mt-2 text-3xl font-black tracking-tight">{labels.videoHeading}</h2><p className="mt-2 text-sm text-emerald-50/70">{labels.videoIntro}</p></div>
+            <Link href="/videos" className="text-xs font-bold text-emerald-300 hover:text-white">{locale === 'hi' ? 'सभी वीडियो' : 'All videos'} →</Link>
+          </div>
+          {videos.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(0, 3).map((video) => <VideoCard key={video.id} video={video} />)}</div>
+          ) : (
+            <div className="rounded-xl border border-white/15 bg-white/5 p-6 text-sm text-emerald-50/75">
+              {locale === 'hi' ? 'वीडियो डेस्क तैयार है। एडमिन पैनल से पहला वीडियो जोड़ें।' : 'The video desk is ready. Add the first interview or channel video from the admin panel.'}
+              <Link href="/admin/collections/videos/create" className="ml-2 font-bold text-emerald-300 underline">{locale === 'hi' ? 'वीडियो जोड़ें' : 'Add video'}</Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {partners.length ? (
+        <section className="border-b border-slate-200 bg-slate-50">
+          <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800">PARTNERS / CHANNELS</p>
+            <h2 className="mt-2 text-2xl font-black">{labels.partners}</h2>
+            <div className="mt-5 flex flex-wrap gap-3">
+              {partners.map((partner) => partner.homepageUrl ? <a key={partner.id} href={partner.homepageUrl} target="_blank" rel="noreferrer" className="rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 hover:border-emerald-700 hover:text-emerald-800">{partner.name} ↗</a> : null)}
             </div>
           </div>
         </section>
