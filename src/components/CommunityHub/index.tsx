@@ -16,7 +16,13 @@ type Idea = {
   comments: number
   views: number
   liked_by_me: boolean
+  looking_for_team: boolean
+  skills_needed: string[]
+  team_requests: number
+  is_mine: boolean
 }
+type HotTopic = { slug: string; title: string; ideas: number; builders: number }
+type TeamRequest = { id: string; message: string; status: string; created_at: string; requester_name: string }
 type Comment = {
   id: string
   body: string
@@ -93,6 +99,12 @@ function IdeaCard({
   const [commentError, setCommentError] = useState('')
   const [busy, setBusy] = useState(false)
   const [shareLabel, setShareLabel] = useState(locale === 'hi' ? 'शेयर' : 'Share')
+  const [teamPanelOpen, setTeamPanelOpen] = useState(false)
+  const [teamMessage, setTeamMessage] = useState('')
+  const [teamRequests, setTeamRequests] = useState<TeamRequest[]>([])
+  const [teamBusy, setTeamBusy] = useState(false)
+  const [teamError, setTeamError] = useState('')
+  const [teamNotice, setTeamNotice] = useState('')
   const topic = topics.find((item) => item.slug === idea.category_slug)?.title || idea.category_slug
   const date = new Date(idea.created_at).toLocaleDateString(locale === 'hi' ? 'hi-IN' : 'en-IN', {
     day: 'numeric', month: 'short', year: 'numeric',
@@ -158,6 +170,71 @@ function IdeaCard({
     }
   }
 
+  const openTeamPanel = async () => {
+    const opening = !teamPanelOpen
+    setTeamPanelOpen(opening)
+    setTeamError('')
+    setTeamNotice('')
+    if (!opening || !idea.is_mine || teamRequests.length) return
+    setTeamBusy(true)
+    try {
+      const response = await fetch('/api/community/ideas/' + idea.id + '/team-requests', { credentials: 'include' })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not load team requests.')
+      setTeamRequests(data.requests || [])
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : 'Could not load team requests.')
+    } finally {
+      setTeamBusy(false)
+    }
+  }
+
+  const sendTeamRequest = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (teamBusy || teamMessage.trim().length < 15) return
+    setTeamBusy(true)
+    setTeamError('')
+    setTeamNotice('')
+    try {
+      const response = await fetch('/api/community/ideas/' + idea.id + '/team-requests', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: teamMessage }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not send collaboration request.')
+      setTeamMessage('')
+      setTeamNotice(locale === 'hi' ? 'आपका सहयोग अनुरोध भेज दिया गया।' : 'Your collaboration request has been sent to the founder.')
+      onView(idea.id, idea.views)
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : 'Could not send collaboration request.')
+    } finally {
+      setTeamBusy(false)
+    }
+  }
+
+  const decideTeamRequest = async (requestId: string, status: 'accepted' | 'declined') => {
+    if (teamBusy) return
+    setTeamBusy(true)
+    setTeamError('')
+    try {
+      const response = await fetch('/api/community/ideas/' + idea.id + '/team-requests', {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId, status }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not update request.')
+      setTeamRequests((items) => items.map((item) => item.id === requestId ? { ...item, status } : item))
+    } catch (error) {
+      setTeamError(error instanceof Error ? error.message : 'Could not update request.')
+    } finally {
+      setTeamBusy(false)
+    }
+  }
+
   const shareIdea = async () => {
     const url = window.location.origin + '/community?idea=' + encodeURIComponent(idea.id)
     try {
@@ -185,6 +262,64 @@ function IdeaCard({
         <h2 className="mt-2 text-xl font-black leading-snug tracking-tight text-slate-950 sm:text-2xl">{idea.title}</h2>
         <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-700">{idea.body}</p>
       </div>
+      {idea.looking_for_team ? (
+        <section className="mt-4 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-black text-emerald-900">🤝 {locale === 'hi' ? 'टीम के साथी खोज रहे हैं' : 'Looking for collaborators'}</span>
+            <span className="text-[10px] font-semibold text-emerald-800">{idea.team_requests} {locale === 'hi' ? 'अनुरोध' : 'requests'}</span>
+          </div>
+          {idea.skills_needed?.length ? (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {idea.skills_needed.map((skill) => <span key={skill} className="rounded-full border border-emerald-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-emerald-900">{skill}</span>)}
+            </div>
+          ) : null}
+          {signedIn ? (
+            <button type="button" onClick={openTeamPanel} className="mt-3 rounded-full border border-emerald-800 px-4 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-800 hover:text-white">
+              {idea.is_mine ? (locale === 'hi' ? 'टीम अनुरोध देखें' : 'Review team requests') : (locale === 'hi' ? 'टीम में शामिल होने का अनुरोध' : 'Request to join this team')}
+            </button>
+          ) : (
+            <Link href="/community/join" className="mt-3 inline-block text-[11px] font-bold text-emerald-900 underline">{locale === 'hi' ? 'साइन इन करके जुड़ें' : 'Sign in to request to join'}</Link>
+          )}
+          {teamPanelOpen ? (
+            <div className="mt-4 border-t border-emerald-200 pt-4">
+              {idea.is_mine ? (
+                <>
+                  <h3 className="text-xs font-black text-emerald-950">{locale === 'hi' ? 'टीम अनुरोध' : 'Collaboration requests'}</h3>
+                  {teamBusy && !teamRequests.length ? <p className="mt-2 text-xs text-slate-600">Loading requests…</p> : null}
+                  <div className="mt-3 space-y-2">
+                    {teamRequests.map((request) => (
+                      <div key={request.id} className="rounded-xl border border-emerald-100 bg-white p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <p className="text-xs font-bold text-slate-900">{request.requester_name}</p>
+                          <span className="text-[10px] font-semibold capitalize text-slate-500">{request.status}</span>
+                        </div>
+                        <p className="mt-2 whitespace-pre-wrap text-xs leading-5 text-slate-600">{request.message}</p>
+                        {request.status === 'pending' ? (
+                          <div className="mt-3 flex gap-2">
+                            <button type="button" disabled={teamBusy} onClick={() => decideTeamRequest(request.id, 'accepted')} className="rounded-full bg-emerald-800 px-3 py-1.5 text-[10px] font-bold text-white disabled:opacity-50">Accept</button>
+                            <button type="button" disabled={teamBusy} onClick={() => decideTeamRequest(request.id, 'declined')} className="rounded-full border border-slate-200 px-3 py-1.5 text-[10px] font-bold text-slate-600 disabled:opacity-50">Decline</button>
+                          </div>
+                        ) : null}
+                      </div>
+                    ))}
+                    {!teamBusy && !teamRequests.length ? <p className="text-xs text-slate-600">{locale === 'hi' ? 'अभी कोई अनुरोध नहीं है।' : 'No collaboration requests yet.'}</p> : null}
+                  </div>
+                </>
+              ) : (
+                <form onSubmit={sendTeamRequest} className="space-y-2">
+                  <label htmlFor={'team-message-' + idea.id} className="text-xs font-bold text-emerald-950">{locale === 'hi' ? 'आप कैसे योगदान देंगे?' : 'How could you contribute?'}</label>
+                  <textarea id={'team-message-' + idea.id} value={teamMessage} onChange={(event) => setTeamMessage(event.target.value)} rows={3} maxLength={800} minLength={15}
+                    placeholder={locale === 'hi' ? 'अपना अनुभव और योगदान बताएं…' : 'Tell the founder about your skills and how you can help…'}
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs leading-5 outline-none focus:border-emerald-700" />
+                  <button type="submit" disabled={teamBusy || teamMessage.trim().length < 15} className="rounded-full bg-emerald-800 px-4 py-2 text-[11px] font-bold text-white disabled:opacity-50">{teamBusy ? 'Sending…' : (locale === 'hi' ? 'अनुरोध भेजें' : 'Send collaboration request')}</button>
+                </form>
+              )}
+              {teamError ? <p className="mt-2 text-[11px] text-red-700">{teamError}</p> : null}
+              {teamNotice ? <p className="mt-2 text-[11px] text-emerald-900" role="status">{teamNotice}</p> : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
         <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
           <span>{idea.views.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')} {locale === 'hi' ? 'व्यू' : 'views'}</span>
@@ -255,6 +390,10 @@ export function CommunityHub({
   const [posting, setPosting] = useState(false)
   const [postError, setPostError] = useState('')
   const [notice, setNotice] = useState('')
+  const [lookingForTeam, setLookingForTeam] = useState(false)
+  const [skillsInput, setSkillsInput] = useState('')
+  const [hotTopics, setHotTopics] = useState<HotTopic[]>([])
+  const [activeTopic, setActiveTopic] = useState('')
 
   const loadFeed = useCallback(async (
     targetSort: 'recent' | 'popular' | 'following' = sort,
@@ -267,7 +406,8 @@ export function CommunityHub({
       setError('')
     }
     try {
-      const response = await fetch('/api/community/ideas?sort=' + targetSort + '&page=' + targetPage, { cache: 'no-store' })
+      const topicQuery = activeTopic ? '&category=' + encodeURIComponent(activeTopic) : ''
+      const response = await fetch('/api/community/ideas?sort=' + targetSort + '&page=' + targetPage + topicQuery, { cache: 'no-store' })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not load ideas.')
       setIdeas((current) => append ? [...current, ...(data.ideas || [])] : (data.ideas || []))
@@ -279,9 +419,15 @@ export function CommunityHub({
       setLoading(false)
       setLoadingMore(false)
     }
-  }, [sort])
+  }, [sort, activeTopic])
 
-  useEffect(() => { void loadFeed(sort, 1, false) }, [loadFeed, sort])
+  useEffect(() => { void loadFeed(sort, 1, false) }, [loadFeed, sort, activeTopic])
+
+  useEffect(() => {
+    fetch('/api/community/trending')
+      .then(async (response) => { if (!response.ok) return; const data = await response.json(); setHotTopics(data.topics || []) })
+      .catch(() => undefined)
+  }, [])
 
   const publishIdea = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -294,12 +440,14 @@ export function CommunityHub({
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, body, category }),
+        body: JSON.stringify({ title, body, category, lookingForTeam, skillsNeeded: skillsInput.split(',').map((skill) => skill.trim()).filter(Boolean) }),
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not publish your idea.')
       setTitle('')
       setBody('')
+      setLookingForTeam(false)
+      setSkillsInput('')
       setNotice(locale === 'hi' ? 'आपका आइडिया प्रकाशित हो गया।' : 'Your idea has been shared with the community.')
       setSort('recent')
       if (sort === 'recent') await loadFeed('recent', 1, false)
@@ -379,6 +527,20 @@ export function CommunityHub({
                 <label className="block text-xs font-bold text-slate-600" htmlFor="idea-body">{strings.body}</label>
                 <textarea id="idea-body" value={body} onChange={(event) => setBody(event.target.value)} maxLength={3000} minLength={30} required rows={4}
                   className="w-full resize-y rounded-xl border border-slate-200 px-4 py-3 text-sm leading-6 outline-none focus:border-emerald-700" />
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-800">
+                    <input type="checkbox" checked={lookingForTeam} onChange={(event) => setLookingForTeam(event.target.checked)} className="h-4 w-4 accent-emerald-800" />
+                    {locale === 'hi' ? 'मैं इस आइडिया के लिए टीम के साथी खोज रहा/रही हूँ' : 'I am looking for teammates or collaborators'}
+                  </label>
+                  {lookingForTeam ? (
+                    <div className="mt-3">
+                      <label htmlFor="idea-skills" className="mb-1 block text-[11px] font-semibold text-slate-600">{locale === 'hi' ? 'आवश्यक कौशल (कॉमा से अलग करें)' : 'Skills needed (comma-separated)'}</label>
+                      <input id="idea-skills" value={skillsInput} onChange={(event) => setSkillsInput(event.target.value)} maxLength={300}
+                        placeholder="e.g. React, Sales, Product Design"
+                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs outline-none focus:border-emerald-700" />
+                    </div>
+                  ) : null}
+                </div>
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-3">
                     <label htmlFor="idea-topic" className="text-xs font-bold text-slate-600">{strings.topic}</label>
@@ -416,6 +578,22 @@ export function CommunityHub({
                 {signedIn ? <button type="button" onClick={() => setSort('following')} className={'rounded-full px-3 py-2 text-xs font-bold ' + (sort === 'following' ? 'bg-slate-950 text-white' : 'text-slate-600')}>{strings.following}</button> : null}
               </div>
             </div>
+            {hotTopics.length ? (
+              <div className="mb-4 rounded-2xl border border-orange-100 bg-white p-4">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-orange-700">TRENDING / LAST 30 DAYS</p><h3 className="mt-1 text-sm font-black text-slate-950">{locale === 'hi' ? 'हॉट टॉपिक्स' : 'Hot topics in the community'}</h3></div>
+                  {activeTopic ? <button type="button" onClick={() => setActiveTopic('')} className="text-[10px] font-bold text-emerald-800 underline">{locale === 'hi' ? 'सभी देखें' : 'Show all'}</button> : null}
+                </div>
+                <div className="flex gap-2 overflow-x-auto pb-1">
+                  {hotTopics.map((topic) => (
+                    <button key={topic.slug} type="button" onClick={() => setActiveTopic((current) => current === topic.slug ? '' : topic.slug)}
+                      className={'shrink-0 rounded-full border px-3 py-2 text-[11px] font-bold ' + (activeTopic === topic.slug ? 'border-orange-600 bg-orange-600 text-white' : 'border-orange-100 bg-orange-50 text-orange-900')}>
+                      🔥 {topic.title} <span className="ml-1 text-[10px] opacity-75">{topic.ideas}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
             {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading community ideas…</div> : null}
             {error ? <div className="rounded-2xl border border-red-100 bg-white p-6 text-sm text-red-600">{error}</div> : null}
             {!loading && !error && ideas.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{strings.empty}</div> : null}
