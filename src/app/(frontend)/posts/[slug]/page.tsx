@@ -91,7 +91,7 @@ export default async function Post({ params: paramsPromise, searchParams }: Args
 
       {!draft ? (
         <div className="container mx-auto flex max-w-[48rem] flex-wrap items-center justify-between gap-4 border-b border-slate-200 py-5">
-          <PostShare title={post.title} />
+          <PostShare title={post.title} locale={locale} />
           <PostViewTracker slug={post.slug} />
         </div>
       ) : null}
