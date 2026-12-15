@@ -74,3 +74,11 @@ Omit `sourceId` to fetch all active sources. The endpoint stores short excerpts 
 - `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS`, `EDITORIAL_NOTIFICATION_EMAIL` — invitation and subscriber email.
 
 All API keys must be added to the new Vercel project as server-side Sensitive environment variables. Never add them to GitHub or any `NEXT_PUBLIC_*` variable.
+
+
+## Community, mobile carousels and push notifications
+
+- The founder community lives at `/community`; readers can create an account at `/community/join`.
+- Community ideas, comments, likes, topic preferences, view counts and push subscriptions are stored in the dedicated Startup Media Neon database, not in public client-side storage.
+- Follow the Firebase and Android setup checklist in [docs/COMMUNITY_AND_PUSH_SETUP.md](docs/COMMUNITY_AND_PUSH_SETUP.md).
+- Approved RSS feeds, GNews and NewsAPI sources can be configured under `/admin/collections/news-sources`. The newsroom inbox receives headlines and short excerpts for editorial review; the site should link to the publisher's original article.

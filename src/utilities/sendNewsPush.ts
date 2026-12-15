@@ -101,7 +101,7 @@ export async function sendNewsPush(input: {
             notification: { title: notificationTitle, body: notificationBody },
             data: { url: link },
             webpush: baseURL ? { fcmOptions: { link }, notification: { icon: baseURL + '/favicon.svg' } } : undefined,
-            android: { notification: { clickAction: link } },
+            android: { notification: { clickAction: 'STARTUP_MEDIA_OPEN_STORY' } },
           },
         }),
         signal: AbortSignal.timeout(10_000),
