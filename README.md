@@ -24,3 +24,7 @@ Never commit real secrets or use credentials from another application.
 Copy .env.example to .env, fill in the environment values, then run pnpm install and pnpm dev.
 
 Do not call the demo seed endpoint on a database containing real data. It is intended only for a disposable development database.
+
+## Vercel deployment
+
+The `main` branch is the Production Branch for the `startup-media-platform` Vercel project. Push commits to `main` to trigger its Git-connected production deployment. Configure all production secrets in that Vercel project only; do not put secrets in this repository.
