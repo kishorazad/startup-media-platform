@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: generate-payload-localization-migration
+  group: generate-payload-localization-migration-v2
   cancel-in-progress: true
 
 jobs:
