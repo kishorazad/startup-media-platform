@@ -58,7 +58,7 @@ export default async function Post({ params: paramsPromise, searchParams }: Args
 
   const heroMedia = typeof post.heroImage === 'object' && post.heroImage ? post.heroImage : null
   const authors = post.populatedAuthors?.map((author) => author.name).filter(Boolean) || []
-  const siteURL = (process.env.NEXT_PUBLIC_SERVER_URL || '').replace(/\\/$/, '')
+  const siteURL = (process.env.NEXT_PUBLIC_SERVER_URL || '').replace(/\/$/, '')
   const articleStructuredData = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
