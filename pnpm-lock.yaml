@@ -8,12 +8,15 @@ importers:
 
   .:
     dependencies:
+      '@neondatabase/serverless':
+        specifier: ^1.2.2
+        version: 1.2.2
       '@payloadcms/admin-bar':
         specifier: 3.96.0
         version: 3.96.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
       '@payloadcms/db-vercel-postgres':
         specifier: 3.96.0
-        version: 3.96.0(@types/pg@8.11.6)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))
+        version: 3.96.0(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))
       '@payloadcms/email-resend':
         specifier: 3.96.0
         version: 3.96.0(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))
@@ -101,6 +104,9 @@ importers:
       react-hook-form:
         specifier: 7.71.1
         version: 7.71.1(react@19.2.9)
+      rss-parser:
+        specifier: ^3.13.0
+        version: 3.13.0
       sharp:
         specifier: 0.35.4
         version: 0.35.4(@types/node@22.19.9)
@@ -1522,6 +1528,10 @@ packages:
 
   '@neondatabase/serverless@0.9.5':
     resolution: {integrity: sha512-siFas6gItqv6wD/pZnvdu34wEqgG3nSE6zWZdq5j2DEsa+VvX8i/5HXJOo06qrw5axPXn+lGCxeR+NLaSPIXug==}
+
+  '@neondatabase/serverless@1.2.2':
+    resolution: {integrity: sha512-Zkq+/V9o34IKntqe8c0JMjxQ+MLF/t695x4IXHMKchHk/rn8rqpC1oZ3qouh1UFMDr/nRlrCtSlcsaxTmeclJg==}
+    engines: {node: '>=19.0.0'}
 
   '@next/env@13.5.11':
     resolution: {integrity: sha512-fbb2C7HChgM7CemdCY+y3N1n8pcTKdqtQLbC7/EQtPdLvlMUT9JX/dBYl8MMZAtYG4uVMyPFHXckb68q/NRwqg==}
@@ -3133,6 +3143,9 @@ packages:
     resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
     engines: {node: '>=10.13.0'}
 
+  entities@2.2.0:
+    resolution: {integrity: sha512-p92if5Nz619I0w+akJrLZH0MX0Pb5DX39XOwQTtXSdQQOaYH03S1uIQp4mhOZtAXrxq4ViO67YTiLBo2638o9A==}
+
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
@@ -4644,6 +4657,9 @@ packages:
     engines: {node: '>=18.0.0', npm: '>=8.0.0'}
     hasBin: true
 
+  rss-parser@3.13.0:
+    resolution: {integrity: sha512-7jWUBV5yGN3rqMMj7CZufl/291QAhvrrGpDNE4k/02ZchL0npisiYYqULF71jCEKoIiHvK/Q2e6IkDwPziT7+w==}
+
   run-parallel@1.2.0:
     resolution: {integrity: sha512-5l4VyZR86LZ/lDxZTR6jqL8AFE2S0IFLMP26AbjsLVADxHdhB/c0GUsH+y39UfCi3dzz8OlQuPmnaJOMoDHQBA==}
 
@@ -5267,6 +5283,14 @@ packages:
   xml-name-validator@5.0.0:
     resolution: {integrity: sha512-EvGK8EJ3DhaHfbRlETOWAS5pO9MZITeauHKJyb8wyajUfQUenkIg2MvLDTZ4T/TgIcm3HU0TFBgWWboAZ30UHg==}
     engines: {node: '>=18'}
+
+  xml2js@0.5.0:
+    resolution: {integrity: sha512-drPFnkQJik/O+uPKpqSgr22mpuFHqKdbS835iAQrUC73L2F5WkboIRd63ai/2Yg6I1jzifPFKH2NTK+cfglkIA==}
+    engines: {node: '>=4.0.0'}
+
+  xmlbuilder@11.0.1:
+    resolution: {integrity: sha512-fDlsI/kFEx7gLvbecc0/ohLG50fugQp8ryHzMTuW9vSa1GJ0XYWKnhsUx7oie3G98+r56aTQIUB4kht42R3JvA==}
+    engines: {node: '>=4.0'}
 
   xmlchars@2.2.0:
     resolution: {integrity: sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==}
@@ -6419,6 +6443,8 @@ snapshots:
     dependencies:
       '@types/pg': 8.11.6
 
+  '@neondatabase/serverless@1.2.2': {}
+
   '@next/env@13.5.11': {}
 
   '@next/env@15.5.29': {}
@@ -6475,13 +6501,13 @@ snapshots:
       react: 19.2.9
       react-dom: 19.2.9(react@19.2.9)
 
-  '@payloadcms/db-vercel-postgres@3.96.0(@types/pg@8.11.6)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))':
+  '@payloadcms/db-vercel-postgres@3.96.0(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))':
     dependencies:
-      '@payloadcms/drizzle': 3.96.0(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))(pg@8.20.0)
+      '@payloadcms/drizzle': 3.96.0(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))(pg@8.20.0)
       '@vercel/postgres': 0.10.0
       console-table-printer: 2.12.1
       drizzle-kit: 0.31.7
-      drizzle-orm: 0.45.2(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0)
+      drizzle-orm: 0.45.2(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0)
       payload: 3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3)
       pg: 8.20.0
       prompts: 2.4.2
@@ -6519,11 +6545,11 @@ snapshots:
       - supports-color
       - utf-8-validate
 
-  '@payloadcms/drizzle@3.96.0(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))(pg@8.20.0)':
+  '@payloadcms/drizzle@3.96.0(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))(pg@8.20.0)':
     dependencies:
       console-table-printer: 2.12.1
       dequal: 2.0.3
-      drizzle-orm: 0.45.2(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0)
+      drizzle-orm: 0.45.2(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0)
       payload: 3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3)
       prompts: 2.4.2
       to-snake-case: 1.0.0
@@ -7980,8 +8006,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  drizzle-orm@0.45.2(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0):
+  drizzle-orm@0.45.2(@neondatabase/serverless@1.2.2)(@types/pg@8.11.6)(@vercel/postgres@0.10.0)(pg@8.20.0):
     optionalDependencies:
+      '@neondatabase/serverless': 1.2.2
       '@types/pg': 8.11.6
       '@vercel/postgres': 0.10.0
       pg: 8.20.0
@@ -8004,6 +8031,8 @@ snapshots:
     dependencies:
       graceful-fs: 4.2.12
       tapable: 2.3.6
+
+  entities@2.2.0: {}
 
   entities@7.0.1: {}
 
@@ -9941,6 +9970,11 @@ snapshots:
       '@rollup/rollup-win32-x64-msvc': 4.71.0
       fsevents: 2.3.3
 
+  rss-parser@3.13.0:
+    dependencies:
+      entities: 2.2.0
+      xml2js: 0.5.0
+
   run-parallel@1.2.0:
     dependencies:
       queue-microtask: 1.2.3
@@ -10643,6 +10677,13 @@ snapshots:
       bufferutil: 4.2.0
 
   xml-name-validator@5.0.0: {}
+
+  xml2js@0.5.0:
+    dependencies:
+      sax: 1.6.1
+      xmlbuilder: 11.0.1
+
+  xmlbuilder@11.0.1: {}
 
   xmlchars@2.2.0: {}
 
