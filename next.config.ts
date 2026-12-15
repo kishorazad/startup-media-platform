@@ -38,6 +38,7 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'i.ytimg.com' },
       { protocol: 'https', hostname: 'i.vimeocdn.com' },
       { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'openweathermap.org' },
     ],
   },
   webpack: (webpackConfig) => {
