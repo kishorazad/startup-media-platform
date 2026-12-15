@@ -14,13 +14,16 @@ const getPostsSitemap = unstable_cache(
       process.env.VERCEL_PROJECT_PRODUCTION_URL ||
       'https://example.com'
 
-    const docs = []
+    const docs: Array<{ slug?: string | null; updatedAt?: string | null }> = []
     let page = 1
 
     // Keep each database request bounded while traversing the full published
     // collection. A sitemap file must not contain more than 50,000 URLs.
     while (docs.length < SITEMAP_URL_LIMIT) {
-      const results = await payload.find({
+      const results: {
+        docs: Array<{ slug?: string | null; updatedAt?: string | null }>
+        hasNextPage: boolean
+      } = await payload.find({
         collection: 'posts',
         overrideAccess: false,
         draft: false,
