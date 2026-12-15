@@ -13,7 +13,10 @@ export const Categories: CollectionConfig = {
     update: staffOnlyAccess,
   },
   admin: {
+    group: 'Editorial',
+    description: 'Organise the newsroom into topics such as Startups, Funding, Technology and Business.',
     useAsTitle: 'title',
+    defaultColumns: ['title', 'slug', 'updatedAt'],
   },
   fields: [
     {
