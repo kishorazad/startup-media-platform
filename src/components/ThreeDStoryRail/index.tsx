@@ -41,6 +41,7 @@ export function ThreeDStoryRail({
   const [reducedMotion, setReducedMotion] = useState(false)
   const [interacting, setInteracting] = useState(false)
   const dragRef = useRef<DragState | null>(null)
+  const pointerCaptureRef = useRef<HTMLElement | null>(null)
   const suppressClickRef = useRef(false)
   const clickResetRef = useRef<number | null>(null)
   const interactionResetRef = useRef<number | null>(null)
@@ -144,7 +145,9 @@ export function ThreeDStoryRail({
     }
     pauseAutoplay()
     try {
-      event.currentTarget.setPointerCapture(event.pointerId)
+      const captureTarget = event.target instanceof HTMLElement ? event.target : event.currentTarget
+      captureTarget.setPointerCapture(event.pointerId)
+      pointerCaptureRef.current = captureTarget
     } catch {
       // Pointer capture is not available in every embedded browser.
     }
@@ -176,11 +179,14 @@ export function ThreeDStoryRail({
     dragRef.current = null
 
     try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-        event.currentTarget.releasePointerCapture(event.pointerId)
+      const captureTarget = pointerCaptureRef.current
+      if (captureTarget?.hasPointerCapture(event.pointerId)) {
+        captureTarget.releasePointerCapture(event.pointerId)
       }
     } catch {
       // The browser may already have released the pointer.
+    } finally {
+      pointerCaptureRef.current = null
     }
 
     if (drag.horizontal && Math.abs(deltaX) > 42) {
@@ -196,6 +202,7 @@ export function ThreeDStoryRail({
 
   const cancelDrag = () => {
     dragRef.current = null
+    pointerCaptureRef.current = null
   }
 
   if (!count) return null
@@ -203,7 +210,7 @@ export function ThreeDStoryRail({
   return (
     <section
       ref={containerRef}
-      className="three-d-rail relative min-w-0 overflow-hidden py-5"
+      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5"
       aria-label={label}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}

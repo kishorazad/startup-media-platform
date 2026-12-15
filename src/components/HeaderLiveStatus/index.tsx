@@ -54,7 +54,7 @@ export function HeaderLiveStatus() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    fetch('/api/weather?city=' + encodeURIComponent(city), { next: { revalidate: 1800 } } as RequestInit)
+    fetch('/api/weather?city=' + encodeURIComponent(city))
       .then(async (response) => {
         const body = await response.json() as WeatherSummary & { error?: string }
         if (!response.ok) throw new Error(body.error || 'Weather unavailable')
