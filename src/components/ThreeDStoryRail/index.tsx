@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 
 export type StoryRailItem = {
@@ -14,6 +14,16 @@ export type StoryRailItem = {
   imageAlt?: string | null
   category?: string | null
   meta?: string | null
+}
+
+type DragState = {
+  pointerId: number
+  startX: number
+  startY: number
+  currentX: number
+  currentY: number
+  horizontal: boolean
+  cancelled: boolean
 }
 
 export function ThreeDStoryRail({
@@ -29,7 +39,11 @@ export function ThreeDStoryRail({
   const [hovered, setHovered] = useState(false)
   const [visible, setVisible] = useState(false)
   const [reducedMotion, setReducedMotion] = useState(false)
-  const startX = useRef<number | null>(null)
+  const [interacting, setInteracting] = useState(false)
+  const dragRef = useRef<DragState | null>(null)
+  const suppressClickRef = useRef(false)
+  const clickResetRef = useRef<number | null>(null)
+  const interactionResetRef = useRef<number | null>(null)
   const containerRef = useRef<HTMLElement>(null)
   const count = items.length
 
@@ -42,7 +56,7 @@ export function ThreeDStoryRail({
     }
     const observer = new IntersectionObserver((entries) => {
       setVisible(entries.some((entry) => entry.isIntersecting))
-    }, { rootMargin: '100px' })
+    }, { rootMargin: '120px' })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
@@ -56,21 +70,28 @@ export function ThreeDStoryRail({
   }, [])
 
   useEffect(() => {
-    if (count < 2 || !visible || hovered || reducedMotion) return
-    const timer = window.setInterval(() => {
+    if (count < 2 || !visible || hovered || reducedMotion || interacting) return
+    const timer = window.setTimeout(() => {
       setActive((value) => (value + 1) % count)
-    }, 5600)
-    return () => window.clearInterval(timer)
-  }, [count, visible, hovered, reducedMotion])
+    }, 6500)
+    return () => window.clearTimeout(timer)
+  }, [active, count, visible, hovered, reducedMotion, interacting])
 
   useEffect(() => {
     if (active >= count) setActive(0)
   }, [active, count])
 
-  if (!count) return null
+  useEffect(() => () => {
+    if (clickResetRef.current !== null) window.clearTimeout(clickResetRef.current)
+    if (interactionResetRef.current !== null) window.clearTimeout(interactionResetRef.current)
+  }, [])
 
-  const previous = () => setActive((value) => (value - 1 + count) % count)
-  const next = () => setActive((value) => (value + 1) % count)
+  const previous = useCallback(() => {
+    if (count > 1) setActive((value) => (value - 1 + count) % count)
+  }, [count])
+  const next = useCallback(() => {
+    if (count > 1) setActive((value) => (value + 1) % count)
+  }, [count])
 
   const positionFor = (index: number) => {
     const relative = (index - active + count) % count
@@ -80,68 +101,142 @@ export function ThreeDStoryRail({
     if (relative === 1 || relative === count - 1) {
       const direction = relative === 1 ? 1 : -1
       return {
-        transform: 'translate3d(calc(-50% + ' + (direction * 75) + '%), -50%, 0) scale(.86) rotateY(' + (direction * -10) + 'deg)',
-        opacity: .96,
+        transform: 'translate3d(calc(-50% + ' + (direction * 82) + '%), -50%, 0) scale(.86) rotateY(' + (direction * -9) + 'deg)',
+        opacity: .94,
         zIndex: 4,
-        filter: 'saturate(.88)',
+        filter: 'saturate(.9)',
       }
     }
-    if (relative === 2 || relative === count - 2) {
+    if (count > 4 && (relative === 2 || relative === count - 2)) {
       const direction = relative === 2 ? 1 : -1
       return {
-        transform: 'translate3d(calc(-50% + ' + (direction * 138) + '%), -50%, -90px) scale(.72) rotateY(' + (direction * -15) + 'deg)',
-        opacity: .48,
+        transform: 'translate3d(calc(-50% + ' + (direction * 150) + '%), -50%, -100px) scale(.72) rotateY(' + (direction * -14) + 'deg)',
+        opacity: .38,
         zIndex: 2,
-        filter: 'saturate(.65)',
+        filter: 'saturate(.7)',
       }
     }
     return {
-      transform: 'translate3d(-50%, -50%, -180px) scale(.58)',
+      transform: 'translate3d(-50%, -50%, -190px) scale(.56)',
       opacity: 0,
       zIndex: 0,
       pointerEvents: 'none' as const,
     }
   }
 
+  const pauseAutoplay = () => {
+    setInteracting(true)
+    if (interactionResetRef.current !== null) window.clearTimeout(interactionResetRef.current)
+    interactionResetRef.current = window.setTimeout(() => setInteracting(false), 3500)
+  }
+
   const beginDrag = (event: React.PointerEvent<HTMLElement>) => {
-    startX.current = event.clientX
+    if (!event.isPrimary || (event.pointerType === 'mouse' && event.button !== 0)) return
+    if ((event.target as HTMLElement).closest('button')) return
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      currentX: event.clientX,
+      currentY: event.clientY,
+      horizontal: false,
+      cancelled: false,
+    }
+    pauseAutoplay()
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // Pointer capture is not available in every embedded browser.
+    }
   }
+
+  const moveDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    drag.currentX = event.clientX
+    drag.currentY = event.clientY
+    const deltaX = drag.currentX - drag.startX
+    const deltaY = drag.currentY - drag.startY
+
+    if (!drag.horizontal && !drag.cancelled && (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10)) {
+      if (Math.abs(deltaY) > Math.abs(deltaX)) {
+        drag.cancelled = true
+        return
+      }
+      drag.horizontal = true
+    }
+    if (drag.horizontal) event.preventDefault()
+  }
+
   const finishDrag = (event: React.PointerEvent<HTMLElement>) => {
-    if (startX.current === null) return
-    const delta = event.clientX - startX.current
-    startX.current = null
-    if (Math.abs(delta) > 42) delta < 0 ? next() : previous()
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    drag.currentX = event.clientX
+    const deltaX = drag.currentX - drag.startX
+    dragRef.current = null
+
+    try {
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        event.currentTarget.releasePointerCapture(event.pointerId)
+      }
+    } catch {
+      // The browser may already have released the pointer.
+    }
+
+    if (drag.horizontal && Math.abs(deltaX) > 42) {
+      suppressClickRef.current = true
+      if (clickResetRef.current !== null) window.clearTimeout(clickResetRef.current)
+      clickResetRef.current = window.setTimeout(() => {
+        suppressClickRef.current = false
+      }, 550)
+      if (deltaX < 0) next()
+      else previous()
+    }
   }
+
+  const cancelDrag = () => {
+    dragRef.current = null
+  }
+
+  if (!count) return null
 
   return (
     <section
       ref={containerRef}
-      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5"
+      className="three-d-rail relative min-w-0 overflow-hidden py-5"
       aria-label={label}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); startX.current = null }}
+      onMouseLeave={() => setHovered(false)}
       onFocus={() => setHovered(true)}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setHovered(false)
       }}
       onPointerDown={beginDrag}
+      onPointerMove={moveDrag}
       onPointerUp={finishDrag}
-      onPointerCancel={() => { startX.current = null }}
+      onPointerCancel={cancelDrag}
+      onClickCapture={(event) => {
+        if (suppressClickRef.current) {
+          event.preventDefault()
+          event.stopPropagation()
+          suppressClickRef.current = false
+        }
+      }}
       onKeyDown={(event) => {
         if (event.key === 'ArrowRight') next()
         if (event.key === 'ArrowLeft') previous()
       }}
       tabIndex={0}
     >
-      <div className="relative mx-auto h-[390px] w-full max-w-6xl select-none [perspective:1400px] sm:h-[440px]">
+      <div className="relative mx-auto h-[378px] w-full max-w-6xl select-none [perspective:1500px] sm:h-[440px]">
         {items.map((item, index) => {
           const isActive = index === active
           const position = positionFor(index)
           return (
             <article
               key={item.id}
-              className="absolute left-1/2 top-1/2 w-[min(78vw,410px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-950/10 transition-[transform,opacity,filter] duration-500 ease-out [backface-visibility:hidden] sm:w-[min(54vw,410px)]"
+              className="absolute left-1/2 top-1/2 w-[min(78vw,390px)] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-950/10 transition-[transform,opacity,filter] duration-500 ease-out [backface-visibility:hidden] sm:w-[min(54vw,410px)]"
               style={position}
               aria-hidden={!isActive && position.opacity === 0}
             >
@@ -150,6 +245,7 @@ export function ThreeDStoryRail({
                 tabIndex={isActive ? 0 : -1}
                 className="group block h-full"
                 draggable={false}
+                onDragStart={(event) => event.preventDefault()}
               >
                 <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950">
                   {item.imageUrl ? (
@@ -160,7 +256,7 @@ export function ThreeDStoryRail({
                       unoptimized={!isOptimizedImageSource(item.imageUrl)}
                       sizes="(max-width: 640px) 78vw, 410px"
                       draggable={false}
-                      className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      className="pointer-events-none object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                     />
                   ) : (
                     <div className="flex h-full items-center justify-center text-4xl font-black text-emerald-100">SM</div>
@@ -171,13 +267,13 @@ export function ThreeDStoryRail({
                     </span>
                   ) : null}
                 </div>
-                <div className="p-5 sm:p-6">
+                <div className="p-4 sm:p-6">
                   {item.meta ? <p className="text-[10px] font-bold uppercase tracking-[.14em] text-emerald-800">{item.meta}</p> : null}
-                  <h3 className="mt-2 line-clamp-3 text-xl font-black leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800 sm:text-2xl">
+                  <h3 className="mt-2 line-clamp-3 text-lg font-black leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800 sm:text-2xl">
                     {item.title}
                   </h3>
                   {item.description ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{item.description}</p> : null}
-                  <span className="mt-4 inline-flex items-center gap-2 text-xs font-bold text-emerald-800">
+                  <span className="mt-3 inline-flex items-center gap-2 text-xs font-bold text-emerald-800">
                     {locale === 'hi' ? 'कहानी पढ़ें' : 'Read story'} <span aria-hidden="true">→</span>
                   </span>
                 </div>
@@ -187,19 +283,22 @@ export function ThreeDStoryRail({
         })}
       </div>
       <div className="mx-auto flex max-w-6xl items-center justify-between px-3 sm:px-5">
-        <button type="button" onClick={previous} aria-label={locale === 'hi' ? 'पिछली कहानी' : 'Previous story'}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-lg font-bold text-slate-800 shadow-sm transition hover:border-emerald-700 hover:text-emerald-800">←</button>
+        <button type="button" onClick={() => { pauseAutoplay(); previous() }} aria-label={locale === 'hi' ? 'पिछली कहानी' : 'Previous story'}
+          disabled={count < 2}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-lg font-bold text-slate-800 shadow-sm transition hover:border-emerald-700 hover:text-emerald-800 disabled:opacity-30">←</button>
         <div className="flex items-center gap-2" aria-label={(active + 1) + ' of ' + count}>
           {items.map((item, index) => (
-            <button key={item.id} type="button" onClick={() => setActive(index)}
+            <button key={item.id} type="button" onClick={() => { pauseAutoplay(); setActive(index) }}
               aria-label={(locale === 'hi' ? 'कहानी ' : 'Story ') + (index + 1)}
               aria-current={index === active ? 'true' : undefined}
               className={'h-2.5 rounded-full transition-all ' + (index === active ? 'w-7 bg-emerald-800' : 'w-2.5 bg-slate-300 hover:bg-emerald-500')} />
           ))}
         </div>
-        <button type="button" onClick={next} aria-label={locale === 'hi' ? 'अगली कहानी' : 'Next story'}
-          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-lg font-bold text-slate-800 shadow-sm transition hover:border-emerald-700 hover:text-emerald-800">→</button>
+        <button type="button" onClick={() => { pauseAutoplay(); next() }} aria-label={locale === 'hi' ? 'अगली कहानी' : 'Next story'}
+          disabled={count < 2}
+          className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-300 bg-white text-lg font-bold text-slate-800 shadow-sm transition hover:border-emerald-700 hover:text-emerald-800 disabled:opacity-30">→</button>
       </div>
+      <p className="sr-only" aria-live="polite">{locale === 'hi' ? 'कहानी' : 'Story'} {active + 1} / {count}</p>
     </section>
   )
 }

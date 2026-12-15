@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation'
 import React from 'react'
 
 import type { Header } from '@/payload-types'
+import { HeaderLiveStatus } from '@/components/HeaderLiveStatus'
 
 interface HeaderClientProps {
   data: Header
@@ -33,9 +34,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
       data-has-cms-navigation={Boolean(data?.navItems?.length)}
     >
       <div className="border-b border-slate-100 bg-slate-50">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:px-6 lg:px-8">
-          <span>News, ideas and insight for builders</span>
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex min-h-10 max-w-7xl items-center justify-between gap-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-slate-500 sm:px-6 lg:px-8">
+          <span className="hidden sm:inline">News, ideas and insight for builders</span>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <HeaderLiveStatus />
             <Link href={englishHref} className="hover:text-emerald-700">EN</Link>
             <span className="text-slate-300">|</span>
             <Link href={hindiHref} className="hover:text-emerald-700">हिंदी</Link>
@@ -43,7 +45,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-5 px-4 py-5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:gap-5 sm:px-6 sm:py-5 lg:px-8">
         <Link href="/" className="min-w-max" aria-label="Startup Media home">
           <span className="block text-2xl font-black tracking-[-0.06em] text-slate-950 sm:text-3xl">
             Startup<span className="text-emerald-700">Media</span>
