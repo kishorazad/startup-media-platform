@@ -108,12 +108,14 @@ export default async function VideosPage({ searchParams }: Props) {
             params.set('category', item.slug)
             if (type) params.set('type', type)
             params.set('lang', locale)
-            return <Link key={item.id} href={`/videos?${params.toString()}` className={`rounded-full border px-3 py-2 text-[11px] font-bold ${selected ? 'border-emerald-800 bg-emerald-800 text-white' : 'border-slate-200 text-slate-600 hover:border-emerald-700'}`}>{name}</Link>
+            return <Link key={item.id} href={`/videos?${params.toString()}`} className={`rounded-full border px-3 py-2 text-[11px] font-bold ${selected ? 'border-emerald-800 bg-emerald-800 text-white' : 'border-slate-200 text-slate-600 hover:border-emerald-700'}`}>{name}</Link>
           })}
         </nav>
         {videos.length ? (
-          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{videos.map((video) => <VideoCard key={video.id} video={video} locale={locale} />)}</div>
-          {result.totalPages > 1 ? <Pagination page={result.page || page} totalPages={result.totalPages} basePath="/videos" locale={locale} filters={{ type: type || '', category: category || '' }} /> : null}
+          <>
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{videos.map((video) => <VideoCard key={video.id} video={video} locale={locale} />)}</div>
+            {result.totalPages > 1 ? <Pagination page={result.page || page} totalPages={result.totalPages} basePath="/videos" locale={locale} filters={{ type: type || '', category: category || '' }} /> : null}
+          </>
         ) : (
           <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-6 py-16 text-center">
             <h2 className="text-2xl font-black">{text.noVideos}</h2>
