@@ -172,7 +172,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             {categories.map((category) => (
               <Link
                 key={category.id}
-                href={`/posts?category=${category.slug}`}
+                href={`/categories/${category.slug}?lang=${locale}`}
                 className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
               >
                 {category.title}
