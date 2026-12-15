@@ -42,13 +42,14 @@ jobs:
 
       - name: Generate Next.js route types
         env:
-          PAYLOAD_SECRET: typecheck-only-placeholder-not-for-production
           NEXT_PUBLIC_SERVER_URL: https://example.invalid
           POSTGRES_URL: ""
           BLOB_READ_WRITE_TOKEN: ""
           RESEND_API_KEY: ""
           OPENAI_API_KEY: ""
-        run: pnpm exec next typegen
+        run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+          pnpm exec next typegen
 
       - name: TypeScript check
         run: pnpm exec tsc --noEmit --pretty false
