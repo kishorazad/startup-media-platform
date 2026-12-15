@@ -401,6 +401,13 @@ export default async function HomePage({ searchParams }: HomeProps) {
         </div>
       </section>
 
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 lg:px-8">
+          <div><p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-800">PERSONALISED NEWS</p><h2 className="mt-1 text-lg font-black text-slate-950">Your topics. Your news feed.</h2><p className="mt-1 text-xs text-slate-500">Choose interests and get matching stories and alerts.</p></div>
+          <Link href="/my-feed" className="rounded-full bg-emerald-800 px-5 py-3 text-xs font-bold text-white hover:bg-emerald-700">Build my feed →</Link>
+        </div>
+      </section>
+
       <section className="border-y border-slate-200 bg-[#10251e] text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-7 flex items-end justify-between gap-4">
