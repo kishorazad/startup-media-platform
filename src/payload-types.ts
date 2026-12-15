@@ -108,7 +108,7 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
+  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('en' | 'hi') | ('en' | 'hi')[];
   globals: {
     header: Header;
     footer: Footer;
@@ -117,7 +117,7 @@ export interface Config {
     header: HeaderSelect<false> | HeaderSelect<true>;
     footer: FooterSelect<false> | FooterSelect<true>;
   };
-  locale: null;
+  locale: 'en' | 'hi';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -254,6 +254,9 @@ export interface Post {
     description?: string | null;
   };
   publishedAt?: string | null;
+  /**
+   * Assign multiple authors and co-authors. Only editors and administrators can change assignments.
+   */
   authors?: (number | User)[] | null;
   populatedAuthors?:
     | {
@@ -420,6 +423,10 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Only administrators can assign or change editorial roles.
+   */
+  role: 'admin' | 'editor' | 'author' | 'co-author';
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -1331,6 +1338,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  role?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
