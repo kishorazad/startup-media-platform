@@ -15,7 +15,8 @@ export const Pagination: React.FC<{
   basePath?: string
   locale?: 'en' | 'hi'
   category?: string
-}> = ({ className, page, totalPages, basePath = '/posts', locale = 'en', category }) => {
+  filters?: Record<string, string>
+}> = ({ className, page, totalPages, basePath = '/posts', locale = 'en', category, filters }) => {
   const router = useRouter()
   const safePage = Math.max(1, page)
   const safeTotalPages = Math.max(1, totalPages)
@@ -32,6 +33,7 @@ export const Pagination: React.FC<{
       const query = params.toString()
       return targetPage === 1 ? `/posts?${query}` : `/posts/page/${targetPage}?${query}`
     }
+    Object.entries(filters || {}).forEach(([key, value]) => { if (value) params.set(key, value) })
     if (targetPage > 1) params.set('page', String(targetPage))
     return `${basePath}?${params.toString()}`
   }
