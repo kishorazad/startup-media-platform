@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: generate-payload-localization-migration-v2
+  group: generate-payload-localization-migration
   cancel-in-progress: true
 
 jobs:
@@ -38,6 +38,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Install Expect for non-interactive schema prompts
+        run: |
+          command -v expect >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y expect)
+
       - name: Generate database migration for localized fields
         env:
           # These values are used only to load Payload config during migration generation.
@@ -46,7 +50,24 @@ jobs:
           NEXT_PUBLIC_SERVER_URL: https://example.invalid
           POSTGRES_URL: ""
           BLOB_READ_WRITE_TOKEN: ""
-        run: printf '\r%.0s' {1..40} | script -q -e -c 'pnpm payload migrate:create add_localization_tables --skip-empty --force-accept-warning' /dev/null
+        run: |
+          expect <<'EOF'
+          set timeout 240
+          spawn pnpm payload migrate:create add_localization_tables --skip-empty --force-accept-warning
+          expect {
+            -re {created or renamed from another} {
+              send "\r"
+              exp_continue
+            }
+            timeout {
+              puts stderr "Timed out while resolving Drizzle schema-diff prompts."
+              exit 1
+            }
+            eof
+          }
+          set result [wait]
+          exit [lindex $result 3]
+          EOF
 
       - name: Validate the localization migration
         shell: bash
