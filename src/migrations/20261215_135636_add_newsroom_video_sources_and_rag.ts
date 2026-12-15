@@ -1,6 +1,7 @@
 import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-vercel-postgres'
 
-export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {\n
+export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
+
   await db.execute(sql`CREATE EXTENSION IF NOT EXISTS vector;`)
   await db.execute(sql`
     CREATE TABLE IF NOT EXISTS public.rag_embeddings (
@@ -205,7 +206,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {\n
   CREATE INDEX "payload_locked_documents_rels_news_inbox_id_idx" ON "payload_locked_documents_rels" USING btree ("news_inbox_id");`)
 }
 
-export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {\n
+export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {
+
   await db.execute(sql`DROP TABLE IF EXISTS public.rag_embeddings;`)
 
   await db.execute(sql`
