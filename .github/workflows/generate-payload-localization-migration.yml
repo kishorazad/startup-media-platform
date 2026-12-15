@@ -1,0 +1,94 @@
+name: Generate Payload localization migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-payload-localization-migration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-payload-localization-migration
+  cancel-in-progress: false
+
+jobs:
+  generate-migration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate database migration for localized fields
+        env:
+          # These values are used only to load Payload config during migration generation.
+          # No production credential is written to GitHub or to the migration files.
+          PAYLOAD_SECRET: migration-generation-only-secret-not-for-production-2026
+          NEXT_PUBLIC_SERVER_URL: https://example.invalid
+          POSTGRES_URL: ""
+          BLOB_READ_WRITE_TOKEN: ""
+        run: pnpm payload migrate:create add_localization_tables --skip-empty
+
+      - name: Validate the localization migration
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const dir = 'src/migrations'
+          const files = fs.readdirSync(dir).filter((name) => name.endsWith('.ts') && name !== 'index.ts')
+          const candidates = files
+            .map((name) => ({ name, content: fs.readFileSync(path.join(dir, name), 'utf8') }))
+            .filter(({ name }) => name.includes('add_localization_tables'))
+
+          if (candidates.length !== 1) {
+            throw new Error(`Expected one generated localization migration; found ${candidates.length}`)
+          }
+
+          const migration = candidates[0].content
+          for (const table of ['pages_locales', 'posts_locales']) {
+            if (!migration.includes(table)) {
+              throw new Error(`Generated migration does not include required table: ${table}`)
+            }
+          }
+
+          const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
+          if (!index.includes(candidates[0].name.replace(/\.ts$/, ''))) {
+            throw new Error('Generated migration is not registered in src/migrations/index.ts')
+          }
+
+          console.log(`Validated migration: ${candidates[0].name}`)
+          console.log('Required localized Pages and Posts tables are included.')
+          NODE
+
+      - name: Commit and push the migration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/migrations
+          if git diff --cached --quiet; then
+            echo "No migration changes were generated."
+            exit 1
+          fi
+          git commit -m "Add Payload localization database migration"
+          git push origin HEAD:main
