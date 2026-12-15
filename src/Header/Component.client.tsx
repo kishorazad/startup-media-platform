@@ -17,6 +17,7 @@ const primaryLinks = [
   { label: 'Technology', href: '/categories/technology' },
   { label: 'Business', href: '/categories/business' },
   { label: 'Leadership', href: '/categories/leadership' },
+  { label: 'Videos', href: '/videos' },
   { label: 'All Topics', href: '/categories' },
 ]
 
