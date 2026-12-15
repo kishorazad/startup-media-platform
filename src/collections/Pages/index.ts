@@ -37,7 +37,9 @@ export const Pages: CollectionConfig<'pages'> = {
     slug: true,
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    group: 'Website',
+    description: 'Manage public website pages and landing-page content.',
+    defaultColumns: ['title', 'slug', 'updatedAt', '_status'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
