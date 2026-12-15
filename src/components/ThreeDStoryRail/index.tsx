@@ -41,7 +41,6 @@ export function ThreeDStoryRail({
   const [reducedMotion, setReducedMotion] = useState(false)
   const [interacting, setInteracting] = useState(false)
   const dragRef = useRef<DragState | null>(null)
-  const pointerCaptureRef = useRef<HTMLElement | null>(null)
   const suppressClickRef = useRef(false)
   const clickResetRef = useRef<number | null>(null)
   const interactionResetRef = useRef<number | null>(null)
@@ -145,9 +144,7 @@ export function ThreeDStoryRail({
     }
     pauseAutoplay()
     try {
-      const captureTarget = event.target instanceof HTMLElement ? event.target : event.currentTarget
-      captureTarget.setPointerCapture(event.pointerId)
-      pointerCaptureRef.current = captureTarget
+      event.currentTarget.setPointerCapture(event.pointerId)
     } catch {
       // Pointer capture is not available in every embedded browser.
     }
@@ -178,17 +175,6 @@ export function ThreeDStoryRail({
     const deltaX = drag.currentX - drag.startX
     dragRef.current = null
 
-    try {
-      const captureTarget = pointerCaptureRef.current
-      if (captureTarget?.hasPointerCapture(event.pointerId)) {
-        captureTarget.releasePointerCapture(event.pointerId)
-      }
-    } catch {
-      // The browser may already have released the pointer.
-    } finally {
-      pointerCaptureRef.current = null
-    }
-
     if (drag.horizontal && Math.abs(deltaX) > 42) {
       suppressClickRef.current = true
       if (clickResetRef.current !== null) window.clearTimeout(clickResetRef.current)
@@ -202,7 +188,6 @@ export function ThreeDStoryRail({
 
   const cancelDrag = () => {
     dragRef.current = null
-    pointerCaptureRef.current = null
   }
 
   if (!count) return null
@@ -210,7 +195,7 @@ export function ThreeDStoryRail({
   return (
     <section
       ref={containerRef}
-      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5"
+      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5 [overscroll-behavior-x:contain]"
       aria-label={label}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
@@ -223,6 +208,7 @@ export function ThreeDStoryRail({
       onPointerMove={moveDrag}
       onPointerUp={finishDrag}
       onPointerCancel={cancelDrag}
+      onLostPointerCapture={cancelDrag}
       onClickCapture={(event) => {
         if (suppressClickRef.current) {
           event.preventDefault()
