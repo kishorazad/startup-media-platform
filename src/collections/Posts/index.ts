@@ -48,7 +48,9 @@ export const Posts: CollectionConfig<'posts'> = {
     },
   },
   admin: {
-    defaultColumns: ['title', 'slug', 'updatedAt'],
+    group: 'Editorial',
+    description: 'Manage English and Hindi articles, drafts, contributors and publication status.',
+    defaultColumns: ['title', 'slug', 'updatedAt', '_status'],
     livePreview: {
       url: ({ data, req }) =>
         generatePreviewPath({
