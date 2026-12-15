@@ -12,11 +12,11 @@ interface HeaderClientProps {
 
 const primaryLinks = [
   { label: 'Latest', href: '/posts' },
-  { label: 'Startups', href: '/posts?topic=startups' },
-  { label: 'Funding', href: '/posts?topic=funding' },
-  { label: 'Technology', href: '/posts?topic=technology' },
-  { label: 'Business', href: '/posts?topic=business' },
-  { label: 'Leadership', href: '/posts?topic=leadership' },
+  { label: 'Startups', href: '/posts?category=startups' },
+  { label: 'Funding', href: '/posts?category=funding' },
+  { label: 'Technology', href: '/posts?category=technology' },
+  { label: 'Business', href: '/posts?category=business' },
+  { label: 'Leadership', href: '/posts?category=leadership' },
 ]
 
 export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
