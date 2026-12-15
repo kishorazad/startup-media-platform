@@ -1,21 +1,26 @@
 # Startup Media Platform
 
-A bilingual English/Hindi startup media and publishing platform built with Payload CMS 3.x and Next.js.
+Bilingual English/Hindi startup media and publishing platform using Next.js 16 and Payload CMS 3.x.
 
-## Starter
+## Features in the starter
+- Payload CMS admin and user authentication
+- Pages, posts, categories, media and users
+- Drafts, scheduled publishing, live preview and SEO tooling
+- English (en) and Hindi (hi) localization enabled for page/post titles and article content
+- Vercel Postgres adapter and Vercel Blob media storage
 
-This repository is initialized from the official Payload website starter (`payloadcms/payload`, branch `3.x`, template `templates/with-vercel-website`). See the upstream template documentation for setup guidance.
+## Environment variables
+Configure these only in your new Vercel project:
+- POSTGRES_URL — connection string from the dedicated Neon project
+- PAYLOAD_SECRET — strong random secret
+- PREVIEW_SECRET — strong random secret
+- CRON_SECRET — strong random secret
+- NEXT_PUBLIC_SERVER_URL — new Vercel deployment URL
+- BLOB_READ_WRITE_TOKEN — token from a dedicated Vercel Blob store
 
-## Environment
-
-Create a dedicated Neon PostgreSQL database and configure `POSTGRES_URL`, `PAYLOAD_SECRET`, `PREVIEW_SECRET`, `CRON_SECRET`, and `BLOB_READ_WRITE_TOKEN` in your deployment environment. Never commit secrets.
+Never commit real secrets or use credentials from another application.
 
 ## Local development
+Copy .env.example to .env, fill in the environment values, then run pnpm install and pnpm dev.
 
-Use the Node.js version required by the pinned template package, install pnpm, copy `.env.example` to `.env`, fill in the new application's environment variables, then run `pnpm install` and `pnpm dev`.
-
-Do not run the demo seed endpoint or seed script against an existing or production database. The seed flow is destructive.
-
-## Status
-
-Initial project setup. Review the collection configuration and enable English/Hindi localization before publishing production content.
+Do not call the demo seed endpoint on a database containing real data. It is intended only for a disposable development database.
