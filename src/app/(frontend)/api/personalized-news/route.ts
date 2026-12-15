@@ -1,6 +1,7 @@
 import configPromise from '@payload-config'
 import { neon } from '@neondatabase/serverless'
 import { getPayload } from 'payload'
+import type { Where } from 'payload'
 import { NextResponse } from 'next/server'
 
 export const runtime = 'nodejs'
@@ -42,7 +43,7 @@ export async function GET(request: Request) {
         })
       : null
     const categoryIDs = categories?.docs.map((category) => category.id) || []
-    const where = categoryIDs.length
+    const where: Where = categoryIDs.length
       ? {
           and: [
             { _status: { equals: 'published' as const } },
