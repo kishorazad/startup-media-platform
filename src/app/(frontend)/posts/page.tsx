@@ -8,7 +8,6 @@ import { getPayload } from 'payload'
 import React from 'react'
 import PageClient from './page.client'
 
-export const dynamic = 'force-static'
 export const revalidate = 600
 
 type Props = {
@@ -73,7 +72,7 @@ export default async function Page({ searchParams }: Props) {
       </div>
 
       <div className="container">
-        <CollectionArchive posts={posts.docs} />
+        <CollectionArchive posts={posts.docs} locale={locale} />
       </div>
 
       <div className="container mt-10">
