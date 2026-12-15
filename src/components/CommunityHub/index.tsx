@@ -20,9 +20,11 @@ type Idea = {
   skills_needed: string[]
   team_requests: number
   is_mine: boolean
+  is_member: boolean
 }
 type HotTopic = { slug: string; title: string; ideas: number; builders: number }
 type TeamRequest = { id: string; message: string; status: string; created_at: string; requester_name: string }
+type TeamMessage = { id: string; body: string; created_at: string; author_name: string; mine: boolean }
 type Comment = {
   id: string
   body: string
@@ -75,6 +77,80 @@ function IdeaViewTracker({ ideaID, onView }: { ideaID: string; onView: (views: n
   return <div ref={ref} className="sr-only" aria-hidden="true" />
 }
 
+function IdeaTeamRoom({ ideaID, locale }: { ideaID: string; locale: 'en' | 'hi' }) {
+  const [messages, setMessages] = useState<TeamMessage[]>([])
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/community/ideas/' + ideaID + '/team-chat', { credentials: 'include' })
+      .then(async (response) => {
+        const data = await response.json()
+        if (!response.ok) throw new Error(data.error || 'Could not load the team room.')
+        if (!cancelled) setMessages(data.messages || [])
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Could not load the team room.')
+      })
+      .finally(() => { if (!cancelled) setLoading(false) })
+    return () => { cancelled = true }
+  }, [ideaID])
+
+  const send = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!message.trim() || sending) return
+    setSending(true)
+    setError('')
+    try {
+      const response = await fetch('/api/community/ideas/' + ideaID + '/team-chat', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message }),
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'Could not send the message.')
+      setMessages((items) => [...items, data.message])
+      setMessage('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not send the message.')
+    } finally {
+      setSending(false)
+    }
+  }
+
+  return (
+    <section className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-black text-slate-900">{locale === 'hi' ? 'टीम रूम' : 'Team room'}</h3>
+        <span className="text-[10px] font-semibold text-slate-400">{messages.length} {locale === 'hi' ? 'संदेश' : 'messages'}</span>
+      </div>
+      {loading ? <p className="mt-3 text-xs text-slate-500">Loading team conversation…</p> : null}
+      <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+        {messages.map((item) => (
+          <div key={item.id} className={'max-w-[92%] rounded-xl px-3 py-2 ' + (item.mine ? 'ml-auto bg-emerald-800 text-white' : 'bg-white text-slate-800 border border-slate-200')}>
+            <p className={'text-[10px] font-bold ' + (item.mine ? 'text-emerald-100' : 'text-slate-500')}>{item.author_name}</p>
+            <p className="mt-1 whitespace-pre-wrap text-xs leading-5">{item.body}</p>
+            <time className={'mt-1 block text-[9px] ' + (item.mine ? 'text-emerald-100/70' : 'text-slate-400')} dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>
+          </div>
+        ))}
+        {!loading && !error && messages.length === 0 ? <p className="text-xs text-slate-500">{locale === 'hi' ? 'टीम का पहला संदेश भेजें।' : 'Start the team conversation with a message.'}</p> : null}
+      </div>
+      <form onSubmit={send} className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <label className="sr-only" htmlFor={'team-chat-' + ideaID}>Team message</label>
+        <input id={'team-chat-' + ideaID} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000}
+          placeholder={locale === 'hi' ? 'टीम को संदेश भेजें…' : 'Message the team…'}
+          className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs outline-none focus:border-emerald-700" />
+        <button type="submit" disabled={sending || !message.trim()} className="rounded-xl bg-slate-950 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">{sending ? 'Sending…' : (locale === 'hi' ? 'भेजें' : 'Send')}</button>
+      </form>
+      {error ? <p className="mt-2 text-[11px] text-red-600">{error}</p> : null}
+    </section>
+  )
+}
+
 function IdeaCard({
   idea,
   topics,
@@ -102,6 +178,7 @@ function IdeaCard({
   const [busy, setBusy] = useState(false)
   const [shareLabel, setShareLabel] = useState(locale === 'hi' ? 'शेयर' : 'Share')
   const [teamPanelOpen, setTeamPanelOpen] = useState(false)
+  const [teamRoomOpen, setTeamRoomOpen] = useState(false)
   const [teamMessage, setTeamMessage] = useState('')
   const [teamRequests, setTeamRequests] = useState<TeamRequest[]>([])
   const [teamBusy, setTeamBusy] = useState(false)
@@ -276,13 +353,31 @@ function IdeaCard({
             </div>
           ) : null}
           {signedIn ? (
-            <button type="button" onClick={openTeamPanel} className="mt-3 rounded-full border border-emerald-800 px-4 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-800 hover:text-white">
-              {idea.is_mine ? (locale === 'hi' ? 'टीम अनुरोध देखें' : 'Review team requests') : (locale === 'hi' ? 'टीम में शामिल होने का अनुरोध' : 'Request to join this team')}
-            </button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {idea.is_mine ? (
+                <>
+                  <button type="button" onClick={openTeamPanel} className="rounded-full border border-emerald-800 px-4 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-800 hover:text-white">
+                    {locale === 'hi' ? 'टीम अनुरोध देखें' : 'Review team requests'}
+                  </button>
+                  <button type="button" onClick={() => setTeamRoomOpen((open) => !open)} className="rounded-full bg-emerald-800 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700">
+                    {locale === 'hi' ? 'टीम रूम खोलें' : 'Open team room'}
+                  </button>
+                </>
+              ) : idea.is_member ? (
+                <button type="button" onClick={() => setTeamRoomOpen((open) => !open)} className="rounded-full bg-emerald-800 px-4 py-2 text-[11px] font-bold text-white hover:bg-emerald-700">
+                  {locale === 'hi' ? 'टीम रूम खोलें' : 'Open team room'}
+                </button>
+              ) : (
+                <button type="button" onClick={openTeamPanel} className="rounded-full border border-emerald-800 px-4 py-2 text-[11px] font-bold text-emerald-900 hover:bg-emerald-800 hover:text-white">
+                  {locale === 'hi' ? 'टीम में शामिल होने का अनुरोध' : 'Request to join this team'}
+                </button>
+              )}
+            </div>
           ) : (
             <Link href="/community/join" className="mt-3 inline-block text-[11px] font-bold text-emerald-900 underline">{locale === 'hi' ? 'साइन इन करके जुड़ें' : 'Sign in to request to join'}</Link>
           )}
-          {teamPanelOpen ? (
+          {teamRoomOpen && (idea.is_mine || idea.is_member) ? <IdeaTeamRoom ideaID={idea.id} locale={locale} /> : null}
+      {teamPanelOpen ? (
             <div className="mt-4 border-t border-emerald-200 pt-4">
               {idea.is_mine ? (
                 <>
