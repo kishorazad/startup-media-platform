@@ -131,3 +131,4 @@ export async function sendNewsPush(input: {
     }
   }
   return { sent, failed }
+}
