@@ -14,13 +14,16 @@ const getPagesSitemap = unstable_cache(
       process.env.VERCEL_PROJECT_PRODUCTION_URL ||
       'https://example.com'
 
-    const docs = []
+    const docs: Array<{ slug?: string | null; updatedAt?: string | null }> = []
     let page = 1
 
     // Reserve two entries for the search and posts landing pages, and keep
     // database reads bounded while traversing the published pages collection.
     while (docs.length < SITEMAP_URL_LIMIT) {
-      const results = await payload.find({
+      const results: {
+        docs: Array<{ slug?: string | null; updatedAt?: string | null }>
+        hasNextPage: boolean
+      } = await payload.find({
         collection: 'pages',
         overrideAccess: false,
         draft: false,
