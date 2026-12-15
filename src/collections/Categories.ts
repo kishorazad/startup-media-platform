@@ -1,16 +1,16 @@
 import type { CollectionConfig } from 'payload'
 
 import { anyone } from '../access/anyone'
-import { authenticated } from '../access/authenticated'
+import { staffOnlyAccess } from '../access/roles'
 import { slugField } from 'payload'
 
 export const Categories: CollectionConfig = {
   slug: 'categories',
   access: {
-    create: authenticated,
-    delete: authenticated,
+    create: staffOnlyAccess,
+    delete: staffOnlyAccess,
     read: anyone,
-    update: authenticated,
+    update: staffOnlyAccess,
   },
   admin: {
     useAsTitle: 'title',
