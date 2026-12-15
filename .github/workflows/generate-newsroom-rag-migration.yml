@@ -1,0 +1,183 @@
+name: Generate newsroom, video and RAG migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-newsroom-rag-migration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-newsroom-rag-migration
+  cancel-in-progress: false
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Expect
+        run: |
+          command -v expect >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y expect)
+
+      - name: Generate Payload types
+        run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+          export NEXT_PUBLIC_SERVER_URL="https://example.invalid"
+          export POSTGRES_URL=""
+          export BLOB_READ_WRITE_TOKEN=""
+          export RESEND_API_KEY=""
+          pnpm payload generate:types
+
+      - name: Generate Payload schema migration
+        run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+          export NEXT_PUBLIC_SERVER_URL="https://example.invalid"
+          export POSTGRES_URL=""
+          export BLOB_READ_WRITE_TOKEN=""
+          export RESEND_API_KEY=""
+          expect <<'EOF'
+          set timeout 240
+          spawn pnpm payload migrate:create add_newsroom_video_sources_and_rag --skip-empty --force-accept-warning
+          expect {
+            -re {created or renamed from another} {
+              send "\r"
+              exp_continue
+            }
+            timeout {
+              puts stderr "Timed out while resolving Payload schema prompts."
+              exit 1
+            }
+            eof
+          }
+          set result [wait]
+          exit [lindex $result 3]
+          EOF
+
+      - name: Add pgvector RAG table to the migration
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const dir = 'src/migrations'
+          const files = fs.readdirSync(dir).filter((name) => name.endsWith('.ts') && name !== 'index.ts')
+          const candidates = files
+            .map((name) => ({ name, fullPath: path.join(dir, name), content: fs.readFileSync(path.join(dir, name), 'utf8') }))
+            .filter(({ name }) => name.includes('add_newsroom_video_sources_and_rag'))
+
+          if (candidates.length !== 1) {
+            throw new Error(`Expected one newsroom migration; found ${candidates.length}`)
+          }
+
+          let source = candidates[0].content
+          const upMarker = 'export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {'
+          const downMarker = 'export async function down({ db, payload, req }: MigrateDownArgs): Promise<void> {'
+          if (!source.includes(upMarker) || !source.includes(downMarker)) {
+            throw new Error('Unexpected Payload migration format.')
+          }
+
+          const upSQL = `
+            await db.execute(sql\`CREATE EXTENSION IF NOT EXISTS vector;\`)
+            await db.execute(sql\`
+              CREATE TABLE IF NOT EXISTS public.rag_embeddings (
+                id bigserial PRIMARY KEY,
+                post_id integer NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
+                locale varchar(5) NOT NULL,
+                chunk_index integer NOT NULL,
+                chunk_text text NOT NULL,
+                title varchar NOT NULL,
+                slug varchar NOT NULL,
+                embedding vector(1536) NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                CONSTRAINT rag_embeddings_post_locale_chunk_unique UNIQUE (post_id, locale, chunk_index)
+              );
+            \`)
+            await db.execute(sql\`CREATE INDEX IF NOT EXISTS rag_embeddings_embedding_hnsw_idx ON public.rag_embeddings USING hnsw (embedding vector_cosine_ops);\`)
+            await db.execute(sql\`CREATE INDEX IF NOT EXISTS rag_embeddings_post_locale_idx ON public.rag_embeddings (post_id, locale);\`)
+          `
+          source = source.replace(upMarker, upMarker + '\\n' + upSQL)
+
+          const downSQL = `
+            await db.execute(sql\`DROP TABLE IF EXISTS public.rag_embeddings;\`)
+          `
+          source = source.replace(downMarker, downMarker + '\\n' + downSQL)
+
+          fs.writeFileSync(candidates[0].fullPath, source)
+          console.log(`Added pgvector-backed RAG storage to ${candidates[0].name}`)
+          NODE
+
+      - name: Validate new collections and RAG migration
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const dir = 'src/migrations'
+          const files = fs.readdirSync(dir).filter((name) => name.endsWith('.ts') && name !== 'index.ts')
+          const candidates = files
+            .map((name) => ({ name, content: fs.readFileSync(path.join(dir, name), 'utf8') }))
+            .filter(({ name }) => name.includes('add_newsroom_video_sources_and_rag'))
+
+          if (candidates.length !== 1) throw new Error('Newsroom migration file is missing or duplicated.')
+          const migration = candidates[0].content
+          const up = migration.split('export async function down')[0]
+
+          for (const table of ['videos', 'news_sources', 'news_inbox', 'rag_embeddings']) {
+            if (!up.includes(table)) throw new Error(`Migration is missing required schema: ${table}`)
+          }
+          if (!up.includes('vector(1536)') || !up.includes('vector_cosine_ops')) {
+            throw new Error('pgvector RAG column or cosine index was not added.')
+          }
+          if (/DROP\\s+(TABLE|COLUMN|TYPE)/i.test(up)) {
+            throw new Error('The migration UP function contains a destructive DROP statement.')
+          }
+
+          const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
+          const moduleName = candidates[0].name.replace(/\\.ts$/, '')
+          if (!index.includes(moduleName)) throw new Error('Newsroom migration is not registered.')
+
+          const types = fs.readFileSync('src/payload-types.ts', 'utf8')
+          for (const expected of ['export interface Video', 'export interface NewsSource', 'export interface NewsInbox']) {
+            if (!types.includes(expected)) throw new Error(`Payload types are missing: ${expected}`)
+          }
+
+          console.log(`Validated migration: ${candidates[0].name}`)
+          console.log('Video, news sources, news inbox, vector embeddings and generated types are present.')
+          NODE
+
+      - name: Commit generated types and migration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/payload-types.ts src/migrations
+          if git diff --cached --quiet; then
+            echo "No schema migration files were generated."
+            exit 1
+          fi
+          git commit -m "Add video, news ingestion and pgvector RAG schema"
+          git push origin HEAD:main
