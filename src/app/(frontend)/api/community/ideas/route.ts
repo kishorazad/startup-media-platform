@@ -25,7 +25,7 @@ export async function GET(request: Request) {
     }
     const category = (url.searchParams.get('category') || '').trim().slice(0, 80)
     const sql = neon(process.env.POSTGRES_URL)
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id"
+
     let rows
     let totals
     if (sort === 'following') {
