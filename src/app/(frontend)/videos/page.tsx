@@ -8,6 +8,7 @@ import type { Category, Video } from '@/payload-types'
 import { Pagination } from '@/components/Pagination'
 import { notFound } from 'next/navigation'
 import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
+import { ThreeDStoryRail } from '@/components/ThreeDStoryRail'
 
 type Props = { searchParams: Promise<{ type?: string; category?: string; lang?: string; page?: string }> }
 
@@ -113,7 +114,20 @@ export default async function VideosPage({ searchParams }: Props) {
         </nav>
         {videos.length ? (
           <>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{videos.map((video) => <VideoCard key={video.id} video={video} locale={locale} />)}</div>
+            <ThreeDStoryRail
+              label={text.title}
+              locale={locale}
+              items={videos.map((video) => ({
+                id: String(video.id),
+                href: '/videos/' + video.slug + '?lang=' + locale,
+                title: video.title,
+                description: video.description,
+                imageUrl: video.thumbnailUrl || (video.provider === 'youtube' && video.videoId ? 'https://i.ytimg.com/vi/' + video.videoId + '/hqdefault.jpg' : undefined),
+                imageAlt: video.title,
+                category: video.videoType,
+                meta: video.channelName || 'Startup Media',
+              }))}
+            />
             {result.totalPages > 1 ? <Pagination page={result.page || page} totalPages={result.totalPages} basePath="/videos" locale={locale} filters={{ type: type || '', category: category || '' }} /> : null}
           </>
         ) : (

@@ -10,6 +10,7 @@ import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker'
 import { WeatherPanel } from '@/components/WeatherPanel'
+import { ThreeDStoryRail } from '@/components/ThreeDStoryRail'
 
 import type { Category, Post, Video } from '@/payload-types'
 
@@ -313,7 +314,20 @@ export default async function HomePage({ searchParams }: HomeProps) {
               <div><p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-800">{labels.eyebrow}</p><h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">{labels.latest}</h2></div>
               <Link href="/posts" className="text-sm font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
             </div>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{latestStories.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}</div>
+            <ThreeDStoryRail
+              label={labels.latest}
+              locale={locale}
+              items={latestStories.map((post) => ({
+                id: String(post.id),
+                href: '/posts/' + post.slug + '?lang=' + locale,
+                title: post.title,
+                description: post.meta?.description,
+                imageUrl: getPostImage(post)?.url,
+                imageAlt: getPostImage(post)?.alt,
+                category: getCategory(post),
+                meta: getAuthors(post),
+              }))}
+            />
           </div>
         </section>
       ) : null}
@@ -329,16 +343,20 @@ export default async function HomePage({ searchParams }: HomeProps) {
               </div>
               <Link href="/posts" className="text-xs font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
             </div>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {mostRead.slice(0, 3).map(({ post, views }, index) => (
-                <div key={post.id} className="min-w-0">
-                  <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800">
-                    {String(index + 1).padStart(2, '0')} / {views.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')} {labels.viewCount}
-                  </p>
-                  <StoryCard post={post} locale={locale} />
-                </div>
-              ))}
-            </div>
+            <ThreeDStoryRail
+              label={labels.mostRead}
+              locale={locale}
+              items={mostRead.slice(0, 5).map(({ post, views }, index) => ({
+                id: String(post.id),
+                href: '/posts/' + post.slug + '?lang=' + locale,
+                title: post.title,
+                description: post.meta?.description,
+                imageUrl: getPostImage(post)?.url,
+                imageAlt: getPostImage(post)?.alt,
+                category: getCategory(post),
+                meta: String(index + 1).padStart(2, '0') + ' / ' + views.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN') + ' ' + labels.viewCount,
+              }))}
+            />
           </div>
         </section>
       ) : null}
@@ -350,7 +368,20 @@ export default async function HomePage({ searchParams }: HomeProps) {
               <div><p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800">{shelf.kicker} / STARTUP MEDIA</p><h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{locale === 'hi' ? shelf.hi : shelf.en}</h2></div>
               <Link href={`/categories/${shelf.slug}?lang=${locale}`} className="text-xs font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
             </div>
-            <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">{shelf.posts.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}</div>
+            <ThreeDStoryRail
+              label={locale === 'hi' ? shelf.hi : shelf.en}
+              locale={locale}
+              items={shelf.posts.map((post) => ({
+                id: String(post.id),
+                href: '/posts/' + post.slug + '?lang=' + locale,
+                title: post.title,
+                description: post.meta?.description,
+                imageUrl: getPostImage(post)?.url,
+                imageAlt: getPostImage(post)?.alt,
+                category: getCategory(post),
+                meta: getAuthors(post),
+              }))}
+            />
           </div>
         </section>
       ))}

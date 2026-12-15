@@ -6,6 +6,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { Pagination } from '@/components/Pagination'
 import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
+import { ThreeDStoryRail } from '@/components/ThreeDStoryRail'
 
 import type { Category, Post } from '@/payload-types'
 
@@ -190,9 +191,20 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
                 <h2 className="mb-6 border-b border-slate-200 pb-3 text-xs font-black uppercase tracking-[0.2em]">
                   {locale === 'hi' ? 'ताज़ा कहानियाँ' : 'Latest stories'}
                 </h2>
-                <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                  {rest.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}
-                </div>
+                <ThreeDStoryRail
+                  label={locale === 'hi' ? 'ताज़ा कहानियाँ' : 'Latest stories'}
+                  locale={locale}
+                  items={rest.map((post) => ({
+                    id: String(post.id),
+                    href: '/posts/' + post.slug + '?lang=' + locale,
+                    title: post.title,
+                    description: post.meta?.description,
+                    imageUrl: imageFor(post),
+                    imageAlt: post.title,
+                    category: (post.categories || []).flatMap((item) => typeof item === 'object' && item ? [item.title] : [])[0],
+                    meta: authorsFor(post),
+                  }))}
+                />
               </div>
             ) : null}
           </>
