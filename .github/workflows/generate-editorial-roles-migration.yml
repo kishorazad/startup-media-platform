@@ -102,7 +102,6 @@ jobs:
           if (/DROP\s+(TABLE|COLUMN|TYPE)/i.test(upMigration)) {
             throw new Error('Generated role migration contains a destructive DROP statement in its UP function; stopping for review.')
           }
-          }
 
           const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
           const migrationModule = candidates[0].name.replace(/\.ts$/, '')
