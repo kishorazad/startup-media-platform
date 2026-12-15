@@ -1,40 +1,89 @@
-import { Banner } from '@payloadcms/ui/elements/Banner'
+import Link from 'next/link'
 import React from 'react'
 import './index.scss'
 
-const baseClass = 'before-dashboard'
+const quickLinks = [
+  {
+    eyebrow: '01 / Publish',
+    title: 'Write a story',
+    description: 'Create an article, add the cover image and prepare English and Hindi editions.',
+    href: '/admin/collections/posts/create',
+    action: 'Create article',
+  },
+  {
+    eyebrow: '02 / Organise',
+    title: 'Manage categories',
+    description: 'Organise reporting across Startups, Funding, Technology, Business and more.',
+    href: '/admin/collections/categories',
+    action: 'Open categories',
+  },
+  {
+    eyebrow: '03 / Visuals',
+    title: 'Media library',
+    description: 'Upload and manage article covers, author portraits, logos and editorial images.',
+    href: '/admin/collections/media',
+    action: 'Browse media',
+  },
+  {
+    eyebrow: '04 / Website',
+    title: 'Pages and navigation',
+    description: 'Manage website pages, header links and footer navigation.',
+    href: '/admin/collections/pages',
+    action: 'Manage pages',
+  },
+]
 
 const BeforeDashboard: React.FC = () => {
   return (
-    <div className={baseClass}>
-      <Banner className={`${baseClass}__banner`} type="success">
-        <h4>Welcome to Startup Media Platform!</h4>
-      </Banner>
-      <p>
-        Your editorial workspace is ready. Create your first administrator account, then add
-        authors, categories, articles, pages, and media from the collections in the sidebar.
-      </p>
-      <ul className={`${baseClass}__instructions`}>
-        <li>
-          Publish English and Hindi versions of your articles using the locale selector in the
-          editor.
-        </li>
-        <li>
-          Configure your site identity, navigation, and footer before publishing your first
-          stories.
-        </li>
-        <li>
-          Commit and push code changes to the repository to trigger a Vercel deployment.
-        </li>
-      </ul>
-      <p>
-        For configuration help, see the{' '}
-        <a href="https://payloadcms.com/docs" target="_blank" rel="noreferrer">
-          Payload documentation
-        </a>
-        .
-      </p>
-    </div>
+    <section className="sm-editorial-dashboard">
+      <div className="sm-editorial-dashboard__hero">
+        <div>
+          <span className="sm-editorial-dashboard__eyebrow">STARTUP MEDIA / NEWSROOM</span>
+          <h1>Your newsroom, one workspace.</h1>
+          <p>
+            Create, review and publish the stories shaping startups, business and technology.
+            Your English and Hindi editions are managed from this dashboard.
+          </p>
+        </div>
+        <Link className="sm-editorial-dashboard__primary" href="/admin/collections/posts/create">
+          + New story
+        </Link>
+      </div>
+
+      <div className="sm-editorial-dashboard__section-heading">
+        <div>
+          <span>EDITORIAL TOOLS</span>
+          <h2>Quick actions</h2>
+        </div>
+        <Link href="/" target="_blank" rel="noreferrer">
+          View public website ↗
+        </Link>
+      </div>
+
+      <div className="sm-editorial-dashboard__grid">
+        {quickLinks.map((item) => (
+          <Link className="sm-editorial-dashboard__card" href={item.href} key={item.title}>
+            <span className="sm-editorial-dashboard__card-eyebrow">{item.eyebrow}</span>
+            <span className="sm-editorial-dashboard__card-title">{item.title}</span>
+            <span className="sm-editorial-dashboard__card-description">{item.description}</span>
+            <span className="sm-editorial-dashboard__card-action">{item.action} →</span>
+          </Link>
+        ))}
+      </div>
+
+      <div className="sm-editorial-dashboard__workflow">
+        <div>
+          <span className="sm-editorial-dashboard__workflow-kicker">THE EDITORIAL FLOW</span>
+          <h2>From draft to publication</h2>
+        </div>
+        <ol>
+          <li><strong>Write</strong><span>Create the English or Hindi story.</span></li>
+          <li><strong>Collaborate</strong><span>Add the assigned author and co-author.</span></li>
+          <li><strong>Review</strong><span>An editor checks the copy, images and SEO details.</span></li>
+          <li><strong>Publish</strong><span>Publish the approved story to the public newsroom.</span></li>
+        </ol>
+      </div>
+    </section>
   )
 }
 
