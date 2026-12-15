@@ -6,6 +6,10 @@ import { revalidateHeader } from './hooks/revalidateHeader'
 
 export const Header: GlobalConfig = {
   slug: 'header',
+  admin: {
+    group: 'Website',
+    description: 'Manage the public website navigation and topic links.',
+  },
   access: {
     read: () => true,
     update: staffOnlyAccess,
