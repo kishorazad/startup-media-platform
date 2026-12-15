@@ -222,3 +222,27 @@ html[data-theme='dark'],
 html[data-theme='light'] {
   opacity: initial;
 }
+
+
+@keyframes startup-media-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.news-ticker-track {
+  display: flex;
+  width: max-content;
+  min-width: 200%;
+  animation: startup-media-ticker 38s linear infinite;
+  will-change: transform;
+}
+
+.news-ticker:hover .news-ticker-track,
+.news-ticker:focus-within .news-ticker-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .news-ticker-track { animation: none; min-width: 0; transform: none; }
+  .news-ticker-viewport { overflow-x: auto; }
+}

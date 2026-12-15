@@ -7,6 +7,8 @@ import React from 'react'
 import { unstable_cache } from 'next/cache'
 import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
+import { BreakingNewsTicker } from '@/components/BreakingNewsTicker'
+import { WeatherPanel } from '@/components/WeatherPanel'
 
 import type { Category, Post, Video } from '@/payload-types'
 
@@ -191,13 +193,24 @@ export default async function HomePage({ searchParams }: HomeProps) {
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
-      <section className="border-b border-slate-200 bg-[#f7f8f6]">
-        <div className="mx-auto max-w-7xl px-4 pb-10 pt-12 sm:px-6 lg:px-8 lg:pb-14 lg:pt-16">
-          <p className="text-[11px] font-black uppercase tracking-[0.24em] text-emerald-800">{labels.eyebrow}</p>
-          <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-            <h1 className="max-w-4xl text-4xl font-black leading-[1.05] tracking-[-0.055em] text-slate-950 sm:text-5xl lg:text-6xl">{labels.heading}</h1>
-            <Link href="/posts" className="w-fit border-b-2 border-emerald-700 pb-1 text-sm font-bold text-slate-900 hover:text-emerald-800">{labels.viewAll} →</Link>
+      <section className="relative isolate min-h-[390px] overflow-hidden bg-[#10251e] text-white sm:min-h-[450px]">
+        <Image src="/media/startup-media-hero.webp" alt="" fill priority quality={78} sizes="100vw" className="object-cover object-center" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#071b14]/70 via-[#0b241b]/50 to-[#0b241b]/90" />
+        <div className="relative mx-auto flex min-h-[390px] max-w-7xl items-end px-4 pb-12 pt-28 sm:min-h-[450px] sm:px-6 lg:min-h-[470px] lg:px-8 lg:pb-16">
+          <div className="max-w-3xl">
+            <p className="text-[11px] font-black uppercase tracking-[0.24em] text-emerald-300">{labels.eyebrow}</p>
+            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.05em] text-white sm:text-5xl lg:text-6xl">{labels.heading}</h1>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <Link href="/posts" className="inline-flex rounded-full bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950 transition hover:bg-white">{labels.viewAll} →</Link>
+              <Link href="/videos" className="text-sm font-bold text-white/90 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-200">{labels.videoHeading}</Link>
+            </div>
           </div>
+        </div>
+      </section>
+      <section className="border-b border-slate-200 bg-slate-50">
+        <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)] lg:px-8">
+          <BreakingNewsTicker posts={posts.slice(0, 8)} locale={locale} />
+          <WeatherPanel />
         </div>
       </section>
 
