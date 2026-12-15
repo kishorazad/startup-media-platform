@@ -44,19 +44,22 @@ jobs:
 
       - name: Generate updated Payload types
         env:
-          PAYLOAD_SECRET: migration-generation-only-secret-not-for-production-2026
-          NEXT_PUBLIC_SERVER_URL: https://example.invalid
-          POSTGRES_URL: ""
-          BLOB_READ_WRITE_TOKEN: ""
-        run: pnpm payload generate:types
-
-      - name: Generate role database migration
-        env:
-          PAYLOAD_SECRET: migration-generation-only-secret-not-for-production-2026
+          PAYLOAD_SECRET: ""
           NEXT_PUBLIC_SERVER_URL: https://example.invalid
           POSTGRES_URL: ""
           BLOB_READ_WRITE_TOKEN: ""
         run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+          pnpm payload generate:types
+
+      - name: Generate role database migration
+        env:
+          PAYLOAD_SECRET: ""
+          NEXT_PUBLIC_SERVER_URL: https://example.invalid
+          POSTGRES_URL: ""
+          BLOB_READ_WRITE_TOKEN: ""
+        run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
           expect <<'EOF'
           set timeout 240
           spawn pnpm payload migrate:create add_editorial_roles --skip-empty --force-accept-warning
