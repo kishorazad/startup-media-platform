@@ -56,8 +56,28 @@ export default async function Post({ params: paramsPromise, searchParams }: Args
 
   if (!post) return <PayloadRedirects url={url} />
 
+  const heroMedia = typeof post.heroImage === 'object' && post.heroImage ? post.heroImage : null
+  const authors = post.populatedAuthors?.map((author) => author.name).filter(Boolean) || []
+  const siteURL = (process.env.NEXT_PUBLIC_SERVER_URL || '').replace(/\\/$/, '')
+  const articleStructuredData = {
+    '@context': 'https://schema.org',
+    '@type': 'NewsArticle',
+    headline: post.title,
+    description: post.meta?.description || post.title,
+    datePublished: post.publishedAt || post.createdAt,
+    dateModified: post.updatedAt,
+    image: heroMedia?.url ? [heroMedia.url] : undefined,
+    inLanguage: locale === 'hi' ? 'hi-IN' : 'en-IN',
+    author: authors.length
+      ? authors.map((name) => ({ '@type': 'Person', name }))
+      : [{ '@type': 'Organization', name: 'Startup Media Desk' }],
+    publisher: { '@type': 'Organization', name: 'Startup Media' },
+    mainEntityOfPage: siteURL ? `${siteURL}/posts/${post.slug}?lang=${locale}` : undefined,
+  }
+
   return (
     <article className="pt-16 pb-16">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(articleStructuredData).replace(/</g, '\\u003c') }} />
       <PageClient />
 
       {/* Allows redirects for valid pages too */}
