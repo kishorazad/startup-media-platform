@@ -188,6 +188,10 @@ export const Posts: CollectionConfig<'posts'> = {
       type: 'relationship',
       admin: {
         position: 'sidebar',
+        description: 'Assign multiple authors and co-authors. Only editors and administrators can change assignments.',
+      },
+      access: {
+        update: ({ req }) => isStaffUser(req.user),
       },
       hasMany: true,
       relationTo: 'users',
