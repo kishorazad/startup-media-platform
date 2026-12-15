@@ -63,7 +63,7 @@ jobs:
           spawn pnpm payload migrate:create add_newsletter_subscribers_and_invitations --skip-empty --force-accept-warning
           expect {
             -re {created or renamed from another} {
-              send "\\r"
+              send "\r"
               exp_continue
             }
             timeout {
@@ -97,12 +97,12 @@ jobs:
           if (!up.includes('subscribers') || !up.includes('invitation_sent_at')) {
             throw new Error('Generated migration is missing the subscribers table or user invitation timestamp.')
           }
-          if (/DROP\\s+(TABLE|COLUMN|TYPE)/i.test(up)) {
+          if (/DROP\s+(TABLE|COLUMN|TYPE)/i.test(up)) {
             throw new Error('The production UP migration contains a destructive DROP statement.')
           }
 
           const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
-          const moduleName = candidates[0].name.replace(/\\.ts$/, '')
+          const moduleName = candidates[0].name.replace(/\.ts$/, '')
           if (!index.includes(moduleName)) {
             throw new Error('Generated migration is not registered in src/migrations/index.ts.')
           }
