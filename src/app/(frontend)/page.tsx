@@ -144,7 +144,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
     }),
     payload.find({ collection: 'categories', depth: 0, limit: 100, overrideAccess: false, sort: 'title' }),
     payload.find({
-      collection: 'videos', depth: 1, draft: false, limit: 6, overrideAccess: false,
+      collection: 'videos', depth: 1, draft: false, fallbackLocale: 'en', locale, limit: 6, overrideAccess: false,
       sort: '-publishedAt', where: { _status: { equals: 'published' } },
     }),
     payload.find({
