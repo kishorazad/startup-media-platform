@@ -1,0 +1,76 @@
+/* Startup Media editorial identity inside the Payload Admin Panel. */
+
+.sm-admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--theme-text);
+}
+
+.sm-admin-brand__mark,
+.sm-admin-icon {
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: #086b4c;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: -.06em;
+}
+
+.sm-admin-brand__wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sm-admin-brand__wordmark strong {
+  font-size: 16px;
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+
+.sm-admin-brand__wordmark strong span {
+  color: #16835f;
+}
+
+.sm-admin-brand__wordmark small {
+  color: var(--theme-text);
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  opacity: .65;
+  text-transform: uppercase;
+}
+
+.sm-admin-login-intro {
+  max-width: 480px;
+  margin: 0 0 22px;
+}
+
+.sm-admin-login-intro__eyebrow {
+  color: #16835f;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .18em;
+}
+
+.sm-admin-login-intro h2 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+  font-weight: 850;
+  letter-spacing: -.035em;
+}
+
+.sm-admin-login-intro p {
+  margin: 0;
+  color: var(--theme-text);
+  font-size: 13px;
+  line-height: 1.6;
+  opacity: .72;
+}
