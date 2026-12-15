@@ -11,7 +11,7 @@ export const NewsSources: CollectionConfig<'news-sources'> = {
   },
   admin: {
     group: 'Newsroom',
-    description: 'Configure publisher RSS feeds, news API searches and video channels. Credentials stay in Vercel environment variables.',
+    description: 'Configure licensed publisher RSS feeds, GNews / NewsAPI searches and video channels. Times of India free RSS is personal/non-commercial only; commercial use requires Times Content syndication permission. Credentials stay in Vercel environment variables.',
     useAsTitle: 'name',
     defaultColumns: ['name', 'sourceType', 'language', 'active', 'lastFetchedAt'],
     hidden: ({ user }) => !user || !['admin', 'editor'].includes((user as { role?: string }).role || ''),

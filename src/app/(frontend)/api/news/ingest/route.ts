@@ -107,6 +107,12 @@ async function loadCandidates(source: Record<string, unknown>): Promise<Candidat
       ? `https://www.youtube.com/feeds/videos.xml?channel_id=${encodeURIComponent(String(source.youtubeChannelId || ''))}`
       : String(source.feedUrl || '')
     if (!feedURL) throw new Error('Feed URL or YouTube channel ID is missing.')
+    if (sourceType === 'rss') {
+      const feedHost = new URL(feedURL).hostname.toLowerCase()
+      if (feedHost === 'timesofindia.indiatimes.com' || feedHost.endsWith('.timesofindia.indiatimes.com')) {
+        throw new Error('Times of India free RSS is for personal, non-commercial use only. Commercial use requires a Times Content syndication licence. Do not use this feed on Startup Media without written permission.')
+      }
+    }
     const feed = await parser.parseString(await fetchPublisherFeed(feedURL))
     return (feed.items as FeedItem[]).slice(0, 25).flatMap((item) => {
       if (!item.link || !item.title) return []
