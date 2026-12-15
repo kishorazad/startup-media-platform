@@ -18,6 +18,7 @@ import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { populateAuthors } from './hooks/populateAuthors'
 import { revalidateDelete, revalidatePost } from './hooks/revalidatePost'
+import { notifyReadersForPublishedPost } from './hooks/notifyReadersForPublishedPost'
 
 import {
   MetaDescriptionField,
@@ -227,7 +228,7 @@ export const Posts: CollectionConfig<'posts'> = {
   ],
   hooks: {
     beforeChange: [enforceEditorialOwnership],
-    afterChange: [revalidatePost, indexPostForRAGHook],
+    afterChange: [revalidatePost, indexPostForRAGHook, notifyReadersForPublishedPost],
     afterRead: [populateAuthors],
     afterDelete: [revalidateDelete],
   },
