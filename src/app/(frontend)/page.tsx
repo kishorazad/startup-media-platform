@@ -4,6 +4,8 @@ import Link from 'next/link'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
+import { unstable_cache } from 'next/cache'
+import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 
 import type { Category, Post, Video } from '@/payload-types'
@@ -83,8 +85,9 @@ function StoryImage({ post, priority = false }: { post: Post; priority?: boolean
     return <div className="flex h-full min-h-48 items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950 text-4xl font-black text-white">SM</div>
   }
   return (
-    <Image src={image.url} alt={image.alt} fill priority={priority} unoptimized
-      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 60vw, 760px"
+    <Image src={image.url} alt={image.alt} fill priority={priority}
+      unoptimized={!isOptimizedImageSource(image.url)}
+      sizes={priority ? '(max-width: 768px) 100vw, (max-width: 1200px) 70vw, 900px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px'}
       className="object-cover transition duration-500 group-hover:scale-[1.03]" />
   )
 }
@@ -120,7 +123,7 @@ function VideoCard({ video }: { video: Video }) {
   return (
     <Link href={`/videos/${video.slug}`} className="group">
       <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-800">
-        {thumbnail ? <Image src={thumbnail} alt={video.title} fill unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
+        {thumbnail ? <Image src={thumbnail} alt={video.title} fill unoptimized={!isOptimizedImageSource(thumbnail)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px" className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
           <div className="flex h-full items-center justify-center text-xs font-bold text-emerald-100">STARTUP MEDIA VIDEO</div>
         )}
         <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-[10px] font-bold uppercase text-white">{video.videoType}</span>
@@ -131,35 +134,44 @@ function VideoCard({ video }: { video: Video }) {
   )
 }
 
+
+const getHomepageData = unstable_cache(
+  async (locale: 'en' | 'hi') => {
+    const payload = await getPayload({ config: configPromise })
+    const [postsResult, categoriesResult, videosResult, partnerResult] = await Promise.all([
+      payload.find({
+        collection: 'posts', depth: 1, draft: false, fallbackLocale: 'en',
+        limit: 24, locale, overrideAccess: false, sort: '-publishedAt',
+      }),
+      payload.find({ collection: 'categories', depth: 0, limit: 30, overrideAccess: false, sort: 'title' }),
+      payload.find({
+        collection: 'videos', depth: 1, draft: false, fallbackLocale: 'en', locale, limit: 4, overrideAccess: false,
+        sort: '-publishedAt', where: { _status: { equals: 'published' } },
+      }),
+      payload.find({
+        collection: 'news-sources', depth: 0, limit: 6, overrideAccess: true,
+        where: { active: { equals: true }, showOnHomepage: { equals: true } },
+      }),
+    ])
+    return {
+      posts: postsResult.docs as Post[],
+      categories: categoriesResult.docs as Category[],
+      videos: videosResult.docs as Video[],
+      partners: partnerResult.docs as Array<{ id: number; name: string; homepageUrl?: string | null }>,
+    }
+  },
+  ['startup-media-home-v3'],
+  { revalidate: 60, tags: ['homepage-content'] },
+)
+
 export default async function HomePage({ searchParams }: HomeProps) {
   const { lang } = await searchParams
   const locale: 'en' | 'hi' = lang === 'hi' ? 'hi' : 'en'
   const labels = copy[locale]
-  const payload = await getPayload({ config: configPromise })
-
-  const [postsResult, categoriesResult, videosResult, partnerResult] = await Promise.all([
-    payload.find({
-      collection: 'posts', depth: 2, draft: false, fallbackLocale: 'en',
-      limit: 40, locale, overrideAccess: false, sort: '-publishedAt',
-    }),
-    payload.find({ collection: 'categories', depth: 0, limit: 100, overrideAccess: false, sort: 'title' }),
-    payload.find({
-      collection: 'videos', depth: 1, draft: false, fallbackLocale: 'en', locale, limit: 6, overrideAccess: false,
-      sort: '-publishedAt', where: { _status: { equals: 'published' } },
-    }),
-    payload.find({
-      collection: 'news-sources', depth: 0, limit: 12, overrideAccess: true,
-      where: { active: { equals: true }, showOnHomepage: { equals: true } },
-    }),
-  ])
-
-  const posts = postsResult.docs as Post[]
+  const { posts, categories, videos, partners } = await getHomepageData(locale)
   const featured = posts[0]
   const sideStories = posts.slice(1, 4)
   const latestStories = posts.slice(4, 10)
-  const categories = categoriesResult.docs as Category[]
-  const videos = videosResult.docs as Video[]
-  const partners = partnerResult.docs as Array<{ id: number; name: string; homepageUrl?: string | null }>
   const shelves = shelfDefinitions.map((shelf) => ({
     ...shelf,
     posts: posts.filter((post) => (post.categories || []).some((item) =>

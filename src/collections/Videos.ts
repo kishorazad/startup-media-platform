@@ -1,5 +1,6 @@
 import type { Access, CollectionConfig, Where } from 'payload'
 import { isStaffUser, staffOnlyAccess } from '@/access/roles'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 const publishedOrStaff: Access = ({ req }) => {
   if (isStaffUser(req.user)) return true
@@ -15,6 +16,22 @@ export const Videos: CollectionConfig<'videos'> = {
     description: 'Founder interviews, explainers, event recordings, podcasts and partner-channel videos.',
     useAsTitle: 'title',
     defaultColumns: ['title', 'provider', 'videoType', 'publishedAt', '_status'],
+  },
+  hooks: {
+    afterChange: [({ doc }) => {
+      revalidatePath('/')
+      revalidatePath('/videos')
+      revalidateTag('homepage-content', 'max')
+      if (doc.slug) revalidatePath(`/videos/${doc.slug}`)
+      return doc
+    }],
+    afterDelete: [({ doc }) => {
+      revalidatePath('/')
+      revalidatePath('/videos')
+      revalidateTag('homepage-content', 'max')
+      if (doc?.slug) revalidatePath(`/videos/${doc.slug}`)
+      return doc
+    }],
   },
   fields: [
     { name: 'title', type: 'text', localized: true, required: true },

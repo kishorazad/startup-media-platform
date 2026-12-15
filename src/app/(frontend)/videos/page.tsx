@@ -5,6 +5,7 @@ import Link from 'next/link'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import type { Category, Video } from '@/payload-types'
+import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 
 type Props = { searchParams: Promise<{ type?: string; category?: string; lang?: string }> }
 
@@ -33,7 +34,7 @@ function VideoCard({ video, locale }: { video: Video; locale: 'en' | 'hi' }) {
     <article className="group">
       <Link href={`/videos/${video.slug}?lang=${locale}`} className="block">
         <div className="relative aspect-video overflow-hidden rounded-xl bg-slate-900">
-          {thumbnail ? <Image src={thumbnail} alt={video.title} fill unoptimized className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
+          {thumbnail ? <Image src={thumbnail} alt={video.title} fill unoptimized={!isOptimizedImageSource(thumbnail)} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 360px" className="object-cover transition duration-500 group-hover:scale-[1.03]" /> : (
             <div className="flex h-full items-center justify-center bg-gradient-to-br from-emerald-950 to-slate-800 text-sm font-bold text-white">STARTUP MEDIA / VIDEO</div>
           )}
           <span className="absolute bottom-3 left-3 rounded-full bg-black/75 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-white">{video.videoType}</span>
@@ -52,7 +53,7 @@ export default async function VideosPage({ searchParams }: Props) {
   const text = labels[locale]
   const payload = await getPayload({ config: configPromise })
 
-  const categoriesResult = await payload.find({ collection: 'categories', depth: 0, limit: 100, overrideAccess: false, sort: 'title' })
+  const categoriesResult = await payload.find({ collection: 'categories', depth: 0, limit: 30, overrideAccess: false, sort: 'title' })
   const categories = categoriesResult.docs as Category[]
   const categoryID = category ? categories.find((item) => item.slug === category)?.id : undefined
   const conditions: Where[] = [{ _status: { equals: 'published' } }]
@@ -61,7 +62,7 @@ export default async function VideosPage({ searchParams }: Props) {
 
   const result = await payload.find({
     collection: 'videos', depth: 1, draft: false, fallbackLocale: 'en', locale,
-    limit: 40, overrideAccess: false, sort: '-publishedAt', where: { and: conditions },
+    limit: 24, overrideAccess: false, sort: '-publishedAt', where: { and: conditions },
   })
   const videos = result.docs as Video[]
   const typeFilters = [

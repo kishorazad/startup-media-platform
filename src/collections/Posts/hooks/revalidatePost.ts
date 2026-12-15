@@ -10,6 +10,9 @@ export const revalidatePost: CollectionAfterChangeHook<Post> = ({
   req: { payload, context },
 }) => {
   if (!context.disableRevalidate) {
+    revalidatePath('/')
+    revalidateTag('homepage-content', 'max')
+
     if (doc._status === 'published') {
       const path = `/posts/${doc.slug}`
 
@@ -37,6 +40,8 @@ export const revalidateDelete: CollectionAfterDeleteHook<Post> = ({ doc, req: { 
     const path = `/posts/${doc?.slug}`
 
     revalidatePath(path)
+    revalidatePath('/')
+    revalidateTag('homepage-content', 'max')
     revalidateTag('posts-sitemap', 'max')
   }
 
