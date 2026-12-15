@@ -46,7 +46,21 @@ const quickLinks = [
     action: 'Manage sources',
   },
   {
-    eyebrow: '07 / Website',
+    eyebrow: '08 / Community',
+    title: 'Founder idea review',
+    description: 'Approve, reject or hide startup ideas before they appear publicly.',
+    href: '/community/manage',
+    action: 'Review community ideas',
+  },
+  {
+    eyebrow: '09 / Audience',
+    title: 'Reader interests and views',
+    description: 'Review registered readers, followed topics, article views and idea engagement.',
+    href: '/community/manage?tab=audience',
+    action: 'Open audience insights',
+  },
+  {
+    eyebrow: '10 / Website',
     title: 'Pages and navigation',
     description: 'Manage website pages, header links and footer navigation.',
     href: '/admin/collections/pages',
