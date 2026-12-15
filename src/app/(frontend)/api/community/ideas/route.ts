@@ -34,6 +34,10 @@ export async function GET(request: Request) {
           i.looking_for_team, i.skills_needed,
           COALESCE(tr.request_count, 0)::int AS team_requests,
           (i.author_id = ${viewerId}) AS is_mine,
+          EXISTS(
+            SELECT 1 FROM public.community_team_requests membership
+            WHERE membership.idea_id = i.id AND membership.requester_id = ${viewerId} AND membership.status = 'accepted'
+          ) AS is_member,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
@@ -70,6 +74,10 @@ export async function GET(request: Request) {
           i.looking_for_team, i.skills_needed,
           COALESCE(tr.request_count, 0)::int AS team_requests,
           (i.author_id = ${viewerId}) AS is_mine,
+          EXISTS(
+            SELECT 1 FROM public.community_team_requests membership
+            WHERE membership.idea_id = i.id AND membership.requester_id = ${viewerId} AND membership.status = 'accepted'
+          ) AS is_member,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
@@ -96,6 +104,10 @@ export async function GET(request: Request) {
           i.looking_for_team, i.skills_needed,
           COALESCE(tr.request_count, 0)::int AS team_requests,
           (i.author_id = ${viewerId}) AS is_mine,
+          EXISTS(
+            SELECT 1 FROM public.community_team_requests membership
+            WHERE membership.idea_id = i.id AND membership.requester_id = ${viewerId} AND membership.status = 'accepted'
+          ) AS is_member,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
