@@ -14,7 +14,8 @@ export async function GET(request: Request) {
     const { user } = await payload.auth({ headers: request.headers })
     const viewerId = user ? Number(user.id) : 0
     const url = new URL(request.url)
-    const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page') || 1)))
+    const requestedPage = Number(url.searchParams.get('page') || 1)
+    const page = Number.isInteger(requestedPage) && requestedPage > 0 ? Math.min(50, requestedPage) : 1
     const limit = 18
     const offset = (page - 1) * limit
     const requestedSort = url.searchParams.get('sort')
@@ -24,7 +25,7 @@ export async function GET(request: Request) {
     }
     const category = (url.searchParams.get('category') || '').trim().slice(0, 80)
     const sql = neon(process.env.POSTGRES_URL)
-    const queryParts = "SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,\n            COALESCE(u.name, 'Startup Media member') AS author_name,\n            COALESCE(l.like_count, 0)::int AS likes,\n            COALESCE(c.comment_count, 0)::int AS comments,\n            COALESCE(v.view_count, 0)::int AS views,\n            EXISTS(\n              SELECT 1 FROM public.community_idea_likes mine\n              WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}\n            ) AS liked_by_me\n          FROM public.community_ideas i\n          JOIN public.users u ON u.id = i.author_id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id"
+          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id"
     let rows
     let totals
     if (sort === 'following') {

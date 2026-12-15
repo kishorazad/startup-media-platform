@@ -34,7 +34,7 @@ function getVisitorID(): string {
   return id
 }
 
-function IdeaViewTracker({ ideaID }: { ideaID: string }) {
+function IdeaViewTracker({ ideaID, onView }: { ideaID: string; onView: (views: number) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const element = ref.current
@@ -47,6 +47,10 @@ function IdeaViewTracker({ ideaID }: { ideaID: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ visitorId: getVisitorID() }),
+      }).then(async (response) => {
+        if (!response.ok) return
+        const body = await response.json() as { views?: number }
+        if (typeof body.views === 'number') onView(body.views)
       }).catch(() => undefined)
     }
     if (!('IntersectionObserver' in window)) {
@@ -71,12 +75,16 @@ function IdeaCard({
   signedIn,
   locale,
   onLike,
+  onView,
+  onCommentCount,
 }: {
   idea: Idea
   topics: Topic[]
   signedIn: boolean
   locale: 'en' | 'hi'
   onLike: (id: string, liked: boolean, likes: number) => void
+  onView: (id: string, views: number) => void
+  onCommentCount: (id: string, comments: number) => void
 }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comments, setComments] = useState<Comment[]>([])
@@ -123,6 +131,7 @@ function IdeaCard({
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Comment could not be sent.')
       setComments((items) => [...items, body.comment])
+      onCommentCount(idea.id, idea.comments + 1)
       setCommentText('')
     } catch (error) {
       setCommentError(error instanceof Error ? error.message : 'Comment could not be sent.')
@@ -166,7 +175,7 @@ function IdeaCard({
 
   return (
     <article id={'idea-' + idea.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-      <IdeaViewTracker ideaID={idea.id} />
+      <IdeaViewTracker ideaID={idea.id} onView={(views) => onView(idea.id, views)} />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-800">{topic}</span>
         <time className="text-[11px] text-slate-400" dateTime={idea.created_at}>{date}</time>
@@ -307,6 +316,14 @@ export function CommunityHub({
     setIdeas((items) => items.map((item) => item.id === id ? { ...item, liked_by_me: liked, likes } : item))
   }
 
+  const updateViews = (id: string, views: number) => {
+    setIdeas((items) => items.map((item) => item.id === id ? { ...item, views } : item))
+  }
+
+  const updateCommentCount = (id: string, comments: number) => {
+    setIdeas((items) => items.map((item) => item.id === id ? { ...item, comments } : item))
+  }
+
   const strings = locale === 'hi'
     ? {
         eyebrow: 'Startup Media / समुदाय',
@@ -402,7 +419,7 @@ export function CommunityHub({
             {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading community ideas…</div> : null}
             {error ? <div className="rounded-2xl border border-red-100 bg-white p-6 text-sm text-red-600">{error}</div> : null}
             {!loading && !error && ideas.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{strings.empty}</div> : null}
-            <div className="space-y-5">{ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} topics={topics} signedIn={signedIn} locale={locale} onLike={updateLike} />)}</div>
+            <div className="space-y-5">{ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} topics={topics} signedIn={signedIn} locale={locale} onLike={updateLike} onView={updateViews} onCommentCount={updateCommentCount} />)}</div>
             {page < totalPages ? (
               <button type="button" onClick={loadMore} disabled={loadingMore}
                 className="mt-6 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:border-emerald-700 disabled:opacity-50">
