@@ -14,6 +14,9 @@ importers:
       '@payloadcms/db-vercel-postgres':
         specifier: 3.96.0
         version: 3.96.0(@types/pg@8.11.6)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))
+      '@payloadcms/email-resend':
+        specifier: 3.96.0
+        version: 3.96.0(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))
       '@payloadcms/live-preview-react':
         specifier: 3.96.0
         version: 3.96.0(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
@@ -1613,6 +1616,12 @@ packages:
 
   '@payloadcms/drizzle@3.96.0':
     resolution: {integrity: sha512-2ioXumDSF6wgcUB8e6JY4yc2XpNfn+P5cV0slmh9YgH5kL3TGhlY/K0kYhSx/A8fLpjbs1hkImwYAF3NA/D3tw==}
+    peerDependencies:
+      payload: 3.96.0
+
+  '@payloadcms/email-resend@3.96.0':
+    resolution: {integrity: sha512-NCWWaKiAQMBRBVe6G/US/OWie4V1Lfb2hcVD4+ciEfFwWiN6yn1O81xjytt+BRFvR8cAEv+0kgFeQkaDoyXBIw==}
+    engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
     peerDependencies:
       payload: 3.96.0
 
@@ -6549,6 +6558,10 @@ snapshots:
       - prisma
       - sql.js
       - sqlite3
+
+  '@payloadcms/email-resend@3.96.0(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))':
+    dependencies:
+      payload: 3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3)
 
   '@payloadcms/graphql@3.96.0(graphql@16.15.0)(payload@3.96.0(bufferutil@4.2.0)(graphql@16.15.0)(typescript@5.7.3))(typescript@5.7.3)':
     dependencies:
