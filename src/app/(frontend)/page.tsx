@@ -5,6 +5,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 import { unstable_cache } from 'next/cache'
+import { neon } from '@neondatabase/serverless'
 import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker'
@@ -28,6 +29,8 @@ const copy = {
     videoIntro: 'Founder interviews, technology explainers and event coverage.',
     partners: 'News and video partners',
     topics: 'Explore every topic',
+    mostRead: 'Most read this month',
+    viewCount: 'reader views in the last 30 days',
   },
   hi: {
     eyebrow: 'कल को आकार देने वाली कहानियाँ',
@@ -42,6 +45,8 @@ const copy = {
     videoIntro: 'संस्थापक इंटरव्यू, टेक्नोलॉजी एक्सप्लेनर और इवेंट कवरेज।',
     partners: 'हमारे न्यूज़ और वीडियो स्रोत',
     topics: 'सभी विषय देखें',
+    mostRead: 'इस महीने सबसे ज़्यादा पढ़ी गई खबरें',
+    viewCount: 'पिछले 30 दिनों में पाठक दृश्य',
   },
 } as const
 
@@ -155,14 +160,50 @@ const getHomepageData = unstable_cache(
         where: { active: { equals: true }, showOnHomepage: { equals: true } },
       }),
     ])
+    let mostRead: Array<{ post: Post; views: number }> = []
+    if (process.env.POSTGRES_URL) {
+      try {
+        const sql = neon(process.env.POSTGRES_URL)
+        const rankings = await sql`
+          SELECT post_id, COUNT(*)::int AS views
+          FROM public.post_views
+          WHERE viewed_on >= CURRENT_DATE - INTERVAL '30 days'
+          GROUP BY post_id
+          ORDER BY views DESC, MAX(created_at) DESC
+          LIMIT 5
+        `
+        const ids = rankings.map((row) => Number(row.post_id)).filter(Number.isInteger)
+        if (ids.length) {
+          const popularResult = await payload.find({
+            collection: 'posts',
+            depth: 1,
+            draft: false,
+            fallbackLocale: 'en',
+            locale,
+            limit: ids.length,
+            overrideAccess: false,
+            where: { id: { in: ids } },
+          })
+          const byId = new Map((popularResult.docs as Post[]).map((post) => [Number(post.id), post]))
+          mostRead = rankings.flatMap((row) => {
+            const post = byId.get(Number(row.post_id))
+            return post ? [{ post, views: Number(row.views) }] : []
+          })
+        }
+      } catch (error) {
+        console.error('Most-read homepage query failed:', error)
+      }
+    }
+
     return {
       posts: postsResult.docs as Post[],
       categories: categoriesResult.docs as Category[],
       videos: videosResult.docs as Video[],
       partners: partnerResult.docs as Array<{ id: number; name: string; homepageUrl?: string | null }>,
+      mostRead,
     }
   },
-  ['startup-media-home-v3'],
+  ['startup-media-home-v4'],
   { revalidate: 60, tags: ['homepage-content'] },
 )
 
@@ -170,7 +211,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const { lang } = await searchParams
   const locale: 'en' | 'hi' = lang === 'hi' ? 'hi' : 'en'
   const labels = copy[locale]
-  const { posts, categories, videos, partners } = await getHomepageData(locale)
+  const { posts, categories, videos, partners, mostRead } = await getHomepageData(locale)
   const featured = posts[0]
   const sideStories = posts.slice(1, 4)
   const latestStories = posts.slice(4, 10)
@@ -194,7 +235,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
       <section className="relative isolate min-h-[390px] overflow-hidden bg-[#10251e] text-white sm:min-h-[450px]">
-        <Image src="https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=1600&q=75" alt="" fill priority quality={78} sizes="100vw" className="object-cover object-center" />
+        <Image src="/images/startup-media-hero.webp" alt="Indian startup founders collaborating in a modern workspace" fill priority quality={75} sizes="100vw" className="object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#071b14]/70 via-[#0b241b]/50 to-[#0b241b]/90" />
         <div className="relative mx-auto flex min-h-[390px] max-w-7xl items-end px-4 pb-12 pt-28 sm:min-h-[450px] sm:px-6 lg:min-h-[470px] lg:px-8 lg:pb-16">
           <div className="max-w-3xl">
@@ -204,14 +245,13 @@ export default async function HomePage({ searchParams }: HomeProps) {
               <Link href="/posts" className="inline-flex rounded-full bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950 transition hover:bg-white">{labels.viewAll} →</Link>
               <Link href="/videos" className="text-sm font-bold text-white/90 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-200">{labels.videoHeading}</Link>
             </div>
-          <p className="mt-4 text-[10px] text-white/60">Photo via <a href="https://unsplash.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Unsplash</a></p>
           </div>
         </div>
       </section>
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)] lg:px-8">
           <BreakingNewsTicker posts={posts.slice(0, 8)} locale={locale} />
-          <WeatherPanel />
+          <WeatherPanel locale={locale} />
         </div>
       </section>
 
@@ -274,6 +314,31 @@ export default async function HomePage({ searchParams }: HomeProps) {
               <Link href="/posts" className="text-sm font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
             </div>
             <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{latestStories.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}</div>
+          </div>
+        </section>
+      ) : null}
+
+
+      {mostRead.length > 0 ? (
+        <section className="border-t border-slate-200 bg-white">
+          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+            <div className="mb-7 flex items-end justify-between gap-4 border-b border-slate-200 pb-3">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800">READER PICKS / 30 DAYS</p>
+                <h2 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">{labels.mostRead}</h2>
+              </div>
+              <Link href="/posts" className="text-xs font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>
+            </div>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {mostRead.slice(0, 3).map(({ post, views }, index) => (
+                <div key={post.id} className="min-w-0">
+                  <p className="mb-3 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-800">
+                    {String(index + 1).padStart(2, '0')} / {views.toLocaleString(locale === 'hi' ? 'hi-IN' : 'en-IN')} {labels.viewCount}
+                  </p>
+                  <StoryCard post={post} locale={locale} />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       ) : null}
