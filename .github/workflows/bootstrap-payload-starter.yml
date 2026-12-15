@@ -1,0 +1,122 @@
+name: Bootstrap Payload website starter
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: payload-starter-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Checkout official Payload 3.x starter source
+        uses: actions/checkout@v4
+        with:
+          repository: payloadcms/payload
+          ref: 3.x
+          path: payload-source
+          sparse-checkout: |
+            templates/with-vercel-website
+          sparse-checkout-cone-mode: true
+
+      - name: Copy starter into repository root
+        shell: bash
+        run: |
+          cp -a payload-source/templates/with-vercel-website/. .
+          rm -rf payload-source
+
+      - name: Brand and configure bilingual localization
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          pkg.name = 'startup-media-platform'
+          pkg.description = 'Bilingual English and Hindi startup media platform'
+          fs.writeFileSync('package.json', JSON.stringify(pkg, null, 2) + '\n')
+
+          const configPath = 'src/payload.config.ts'
+          let config = fs.readFileSync(configPath, 'utf8')
+          const collectionsLine = '  collections: [Pages, Posts, Media, Categories, Users],'
+          if (!config.includes(collectionsLine)) throw new Error('Payload collections anchor not found')
+          config = config.replace(
+            collectionsLine,
+            "  localization: { locales: ['en', 'hi'], defaultLocale: 'en', fallback: true },\n" + collectionsLine
+          )
+          fs.writeFileSync(configPath, config)
+
+          const postsPath = 'src/collections/Posts/index.ts'
+          let posts = fs.readFileSync(postsPath, 'utf8')
+          posts = posts.replace(
+            "      name: 'title',\n      type: 'text',\n      required: true,",
+            "      name: 'title',\n      type: 'text',\n      localized: true,\n      required: true,"
+          )
+          posts = posts.replace(
+            "              name: 'content',\n              type: 'richText',",
+            "              name: 'content',\n              type: 'richText',\n              localized: true,"
+          )
+          fs.writeFileSync(postsPath, posts)
+
+          const pagesPath = 'src/collections/Pages/index.ts'
+          let pages = fs.readFileSync(pagesPath, 'utf8')
+          pages = pages.replace(
+            "      name: 'title',\n      type: 'text',\n      required: true,",
+            "      name: 'title',\n      type: 'text',\n      localized: true,\n      required: true,"
+          )
+          fs.writeFileSync(pagesPath, pages)
+
+          const envPath = '.env.example'
+          fs.appendFileSync(envPath, '\n# Vercel Blob read/write token\nBLOB_READ_WRITE_TOKEN=YOUR_BLOB_READ_WRITE_TOKEN_HERE\n')
+          NODE
+
+      - name: Add platform README
+        shell: bash
+        run: |
+          cat > README.md <<'EOF'
+          # Startup Media Platform
+
+          Bilingual English/Hindi startup media and publishing platform using Next.js 16 and Payload CMS 3.x.
+
+          ## Features in the starter
+          - Payload CMS admin and user authentication
+          - Pages, posts, categories, media and users
+          - Drafts, scheduled publishing, live preview and SEO tooling
+          - English (en) and Hindi (hi) localization enabled for page/post titles and article content
+          - Vercel Postgres adapter and Vercel Blob media storage
+
+          ## Environment variables
+          Configure these only in your new Vercel project:
+          - POSTGRES_URL — connection string from the dedicated Neon project
+          - PAYLOAD_SECRET — strong random secret
+          - PREVIEW_SECRET — strong random secret
+          - CRON_SECRET — strong random secret
+          - NEXT_PUBLIC_SERVER_URL — new Vercel deployment URL
+          - BLOB_READ_WRITE_TOKEN — token from a dedicated Vercel Blob store
+
+          Never commit real secrets or use credentials from another application.
+
+          ## Local development
+          Copy .env.example to .env, fill in the environment values, then run pnpm install and pnpm dev.
+
+          Do not call the demo seed endpoint on a database containing real data. It is intended only for a disposable development database.
+          EOF
+
+      - name: Commit and push starter
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Bootstrap bilingual Payload CMS website starter"
+          git push origin HEAD:main
