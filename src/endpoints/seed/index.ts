@@ -101,8 +101,10 @@ export const seed = async ({
   const [demoAuthor, image1Doc, image2Doc, image3Doc, imageHomeDoc] = await Promise.all([
     payload.create({
       collection: 'users',
+      draft: false,
       data: {
         name: 'Demo Author',
+        role: 'author',
         email: 'demo-author@example.com',
         password: 'password',
       },
