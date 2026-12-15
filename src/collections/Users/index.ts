@@ -19,7 +19,10 @@ export const Users: CollectionConfig = {
     update: usersUpdateAccess,
   },
   admin: {
-    defaultColumns: ['name', 'email', 'role'],
+    group: 'Team',
+    description: 'Manage administrator, editor, author and co-author accounts.',
+    hidden: ({ user }) => !user || !['admin', 'editor'].includes((user as { role?: string }).role || ''),
+    defaultColumns: ['name', 'email', 'role', 'updatedAt'],
     useAsTitle: 'name',
   },
   auth: true,
