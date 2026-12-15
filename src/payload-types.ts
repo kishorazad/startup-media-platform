@@ -73,6 +73,9 @@ export interface Config {
     categories: Category;
     users: User;
     subscribers: Subscriber;
+    videos: Video;
+    'news-sources': NewsSource;
+    'news-inbox': NewsInbox;
     redirects: Redirect;
     forms: Form;
     'form-submissions': FormSubmission;
@@ -96,6 +99,9 @@ export interface Config {
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     users: UsersSelect<false> | UsersSelect<true>;
     subscribers: SubscribersSelect<false> | SubscribersSelect<true>;
+    videos: VideosSelect<false> | VideosSelect<true>;
+    'news-sources': NewsSourcesSelect<false> | NewsSourcesSelect<true>;
+    'news-inbox': NewsInboxSelect<false> | NewsInboxSelect<true>;
     redirects: RedirectsSelect<false> | RedirectsSelect<true>;
     forms: FormsSelect<false> | FormsSelect<true>;
     'form-submissions': FormSubmissionsSelect<false> | FormSubmissionsSelect<true>;
@@ -818,6 +824,93 @@ export interface Subscriber {
   createdAt: string;
 }
 /**
+ * Founder interviews, explainers, event recordings, podcasts and partner-channel videos.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos".
+ */
+export interface Video {
+  id: number;
+  title: string;
+  slug: string;
+  description?: string | null;
+  provider: 'youtube' | 'vimeo';
+  /**
+   * YouTube or Vimeo ID. Leave blank for a scheduled placeholder.
+   */
+  videoId?: string | null;
+  videoUrl?: string | null;
+  thumbnailUrl?: string | null;
+  channelName?: string | null;
+  videoType?: ('interview' | 'explainer' | 'event' | 'podcast' | 'short' | 'bulletin') | null;
+  categories?: (number | Category)[] | null;
+  publishedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * Configure publisher RSS feeds, news API searches and video channels. Credentials stay in Vercel environment variables.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sources".
+ */
+export interface NewsSource {
+  id: number;
+  name: string;
+  sourceType: 'rss' | 'gnews' | 'newsapi' | 'youtube';
+  homepageUrl?: string | null;
+  /**
+   * Publisher-approved HTTPS RSS/Atom URL.
+   */
+  feedUrl?: string | null;
+  /**
+   * Search query for GNews or NewsAPI.
+   */
+  searchQuery?: string | null;
+  /**
+   * YouTube channel ID. Uses its public RSS feed.
+   */
+  youtubeChannelId?: string | null;
+  language?: ('en' | 'hi') | null;
+  country?: string | null;
+  category?: (number | null) | Category;
+  showOnHomepage?: boolean | null;
+  active?: boolean | null;
+  lastFetchedAt?: string | null;
+  lastFetchStatus?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Incoming story leads. Review, verify and write original coverage before publication.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-inbox".
+ */
+export interface NewsInbox {
+  id: number;
+  originalTitle: string;
+  /**
+   * Short provider description only, not a full article.
+   */
+  excerpt?: string | null;
+  canonicalUrl: string;
+  externalId?: string | null;
+  provider?: string | null;
+  sourceName?: string | null;
+  sourceHomePage?: string | null;
+  imageUrl?: string | null;
+  publishedAt?: string | null;
+  language?: ('en' | 'hi' | 'other') | null;
+  source?: (number | null) | NewsSource;
+  categories?: (number | Category)[] | null;
+  status: 'new' | 'review' | 'verified' | 'assigned' | 'covered' | 'rejected';
+  editorNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "redirects".
  */
@@ -1030,6 +1123,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'subscribers';
         value: number | Subscriber;
+      } | null)
+    | ({
+        relationTo: 'videos';
+        value: number | Video;
+      } | null)
+    | ({
+        relationTo: 'news-sources';
+        value: number | NewsSource;
+      } | null)
+    | ({
+        relationTo: 'news-inbox';
+        value: number | NewsInbox;
       } | null)
     | ({
         relationTo: 'redirects';
@@ -1414,6 +1519,69 @@ export interface SubscribersSelect<T extends boolean = true> {
   confirmedAt?: T;
   confirmationTokenHash?: T;
   confirmationExpiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "videos_select".
+ */
+export interface VideosSelect<T extends boolean = true> {
+  title?: T;
+  slug?: T;
+  description?: T;
+  provider?: T;
+  videoId?: T;
+  videoUrl?: T;
+  thumbnailUrl?: T;
+  channelName?: T;
+  videoType?: T;
+  categories?: T;
+  publishedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-sources_select".
+ */
+export interface NewsSourcesSelect<T extends boolean = true> {
+  name?: T;
+  sourceType?: T;
+  homepageUrl?: T;
+  feedUrl?: T;
+  searchQuery?: T;
+  youtubeChannelId?: T;
+  language?: T;
+  country?: T;
+  category?: T;
+  showOnHomepage?: T;
+  active?: T;
+  lastFetchedAt?: T;
+  lastFetchStatus?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "news-inbox_select".
+ */
+export interface NewsInboxSelect<T extends boolean = true> {
+  originalTitle?: T;
+  excerpt?: T;
+  canonicalUrl?: T;
+  externalId?: T;
+  provider?: T;
+  sourceName?: T;
+  sourceHomePage?: T;
+  imageUrl?: T;
+  publishedAt?: T;
+  language?: T;
+  source?: T;
+  categories?: T;
+  status?: T;
+  editorNotes?: T;
   updatedAt?: T;
   createdAt?: T;
 }
