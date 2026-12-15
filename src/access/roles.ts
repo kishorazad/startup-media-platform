@@ -1,6 +1,6 @@
 import type { Access, Where } from 'payload'
 
-export type EditorialRole = 'admin' | 'editor' | 'author' | 'co-author' | 'reader'
+export type EditorialRole = 'admin' | 'editor' | 'author' | 'co-author' | 'reader' | 'community-moderator'
 
 type RoleUser = {
   id: string | number
@@ -21,6 +21,11 @@ export const isAdminUser = (user: unknown): boolean =>
 export const isStaffUser = (user: unknown): boolean => {
   const role = getEditorialRole(user)
   return role === 'admin' || role === 'editor'
+}
+
+export const canModerateCommunity = (user: unknown): boolean => {
+  const role = getEditorialRole(user)
+  return role === 'admin' || role === 'editor' || role === 'co-author' || role === 'community-moderator'
 }
 
 export const canWriteStories = (user: unknown): boolean => {

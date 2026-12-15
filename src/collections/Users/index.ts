@@ -1,7 +1,8 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../../access/authenticated'
 import {
+  canModerateCommunity,
+  canWriteStories,
   isAdminUser,
   isStaffUser,
   usersCreateAccess,
@@ -12,7 +13,7 @@ import {
 export const Users: CollectionConfig = {
   slug: 'users',
   access: {
-    admin: authenticated,
+    admin: ({ req }) => canWriteStories(req.user) || canModerateCommunity(req.user),
     create: usersCreateAccess,
     delete: ({ req }) => isAdminUser(req.user),
     read: usersReadAccess,
@@ -39,6 +40,7 @@ export const Users: CollectionConfig = {
         { label: 'Author', value: 'author' },
         { label: 'Co-Author', value: 'co-author' },
         { label: 'Community Reader', value: 'reader' },
+        { label: 'Community Moderator', value: 'community-moderator' },
       ],
       admin: {
         position: 'sidebar',
