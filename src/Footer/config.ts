@@ -6,6 +6,10 @@ import { revalidateFooter } from './hooks/revalidateFooter'
 
 export const Footer: GlobalConfig = {
   slug: 'footer',
+  admin: {
+    group: 'Website',
+    description: 'Manage footer links displayed on the public website.',
+  },
   access: {
     read: () => true,
     update: staffOnlyAccess,
