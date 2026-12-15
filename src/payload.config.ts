@@ -28,6 +28,10 @@ export default buildConfig({
       // The `BeforeDashboard` component renders the 'welcome' block that you see after logging into your admin panel.
       // Feel free to delete this at any time. Simply remove the line below.
       beforeDashboard: ['@/components/BeforeDashboard'],
+      graphics: {
+        Logo: '@/components/AdminBrand/Logo',
+        Icon: '@/components/AdminBrand/Icon',
+      },
     },
     importMap: {
       baseDir: path.resolve(dirname),
