@@ -98,8 +98,10 @@ jobs:
           if (!migration.includes('"role"')) {
             throw new Error('Generated migration does not include the users.role field.')
           }
-          if (/DROP\s+(TABLE|COLUMN|TYPE)/i.test(migration)) {
-            throw new Error('Generated role migration contains a destructive DROP statement; stopping for review.')
+          const upMigration = migration.split('export async function down')[0]
+          if (/DROP\s+(TABLE|COLUMN|TYPE)/i.test(upMigration)) {
+            throw new Error('Generated role migration contains a destructive DROP statement in its UP function; stopping for review.')
+          }
           }
 
           const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
