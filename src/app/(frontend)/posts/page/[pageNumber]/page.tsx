@@ -46,6 +46,8 @@ export default async function Page({ params: paramsPromise, searchParams }: Args
     ...(categoryID !== undefined ? { where: { categories: { contains: categoryID } } } : {}),
   })
 
+  if (sanitizedPageNumber > posts.totalPages) notFound()
+
   return (
     <div className="pt-24 pb-24">
       <PageClient />

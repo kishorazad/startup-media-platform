@@ -109,7 +109,10 @@ export function WeatherPanel() {
           </div>
         </div>
       ) : null}
-      <p className="mt-3 text-[10px] text-slate-400">Weather data by <a href="https://openweathermap.org" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">OpenWeather</a></p>
+      <p className="mt-3 flex items-center gap-2 text-[10px] text-slate-400">
+        <img src="https://openweathermap.org/themes/openweathermap/assets/img/mobile_app/android-app-top-banner.png" alt="" width="18" height="18" loading="lazy" className="h-[18px] w-[18px] object-contain" />
+        Weather data provided by <a href="https://openweathermap.org" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2">OpenWeather</a>
+      </p>
     </section>
   )
 }

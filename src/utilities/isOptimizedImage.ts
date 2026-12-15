@@ -18,7 +18,8 @@ export function isOptimizedImageSource(source: string): boolean {
       hostname === serverHostname ||
       hostname.endsWith('.public.blob.vercel-storage.com') ||
       hostname === 'i.ytimg.com' ||
-      hostname === 'i.vimeocdn.com'
+      hostname === 'i.vimeocdn.com' ||
+      hostname === 'images.unsplash.com'
     )
   } catch {
     return false

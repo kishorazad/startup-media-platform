@@ -194,7 +194,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
       <section className="relative isolate min-h-[390px] overflow-hidden bg-[#10251e] text-white sm:min-h-[450px]">
-        <Image src="/media/startup-media-hero.webp" alt="" fill priority quality={78} sizes="100vw" className="object-cover object-center" />
+        <Image src="https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=1600&q=75" alt="" fill priority quality={78} sizes="100vw" className="object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-r from-[#071b14]/70 via-[#0b241b]/50 to-[#0b241b]/90" />
         <div className="relative mx-auto flex min-h-[390px] max-w-7xl items-end px-4 pb-12 pt-28 sm:min-h-[450px] sm:px-6 lg:min-h-[470px] lg:px-8 lg:pb-16">
           <div className="max-w-3xl">
@@ -204,6 +204,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
               <Link href="/posts" className="inline-flex rounded-full bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950 transition hover:bg-white">{labels.viewAll} →</Link>
               <Link href="/videos" className="text-sm font-bold text-white/90 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-200">{labels.videoHeading}</Link>
             </div>
+          <p className="mt-4 text-[10px] text-white/60">Photo via <a href="https://unsplash.com" target="_blank" rel="noreferrer" className="underline underline-offset-2">Unsplash</a></p>
           </div>
         </div>
       </section>

@@ -67,7 +67,7 @@ export const PostHero: React.FC<{
         {heroImage && typeof heroImage !== 'string' ? (
           <Media fill priority imgClassName="-z-10 object-cover" resource={heroImage} />
         ) : (
-          <Image src="/media/startup-media-hero.webp" alt="" fill priority quality={78} sizes="100vw" className="-z-10 object-cover" />
+          <Image src="https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=1600&q=75" alt="" fill priority quality={78} sizes="100vw" className="-z-10 object-cover" />
         )}
         <div className="absolute pointer-events-none left-0 bottom-0 w-full h-1/2 bg-linear-to-t from-black to-transparent" />
       </div>
