@@ -1,0 +1,128 @@
+name: Generate editorial roles migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-editorial-roles-migration.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-editorial-roles-migration
+  cancel-in-progress: false
+
+jobs:
+  generate-migration:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Install Expect for non-interactive schema prompts
+        run: |
+          command -v expect >/dev/null 2>&1 || (sudo apt-get update -qq && sudo apt-get install -y expect)
+
+      - name: Generate updated Payload types
+        env:
+          PAYLOAD_SECRET: migration-generation-only-secret-not-for-production-2026
+          NEXT_PUBLIC_SERVER_URL: https://example.invalid
+          POSTGRES_URL: ""
+          BLOB_READ_WRITE_TOKEN: ""
+        run: pnpm payload generate:types
+
+      - name: Generate role database migration
+        env:
+          PAYLOAD_SECRET: migration-generation-only-secret-not-for-production-2026
+          NEXT_PUBLIC_SERVER_URL: https://example.invalid
+          POSTGRES_URL: ""
+          BLOB_READ_WRITE_TOKEN: ""
+        run: |
+          expect <<'EOF'
+          set timeout 240
+          spawn pnpm payload migrate:create add_editorial_roles --skip-empty --force-accept-warning
+          expect {
+            -re {created or renamed from another} {
+              send "\r"
+              exp_continue
+            }
+            timeout {
+              puts stderr "Timed out while resolving schema-diff prompts."
+              exit 1
+            }
+            eof
+          }
+          set result [wait]
+          exit [lindex $result 3]
+          EOF
+
+      - name: Validate role migration and reject destructive SQL
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const path = require('node:path')
+          const dir = 'src/migrations'
+          const files = fs.readdirSync(dir).filter((name) => name.endsWith('.ts') && name !== 'index.ts')
+          const candidates = files
+            .map((name) => ({ name, content: fs.readFileSync(path.join(dir, name), 'utf8') }))
+            .filter(({ name }) => name.includes('add_editorial_roles'))
+
+          if (candidates.length !== 1) {
+            throw new Error(`Expected one editorial roles migration; found ${candidates.length}`)
+          }
+
+          const migration = candidates[0].content
+          if (!migration.includes('"role"')) {
+            throw new Error('Generated migration does not include the users.role field.')
+          }
+          if (/DROP\\s+(TABLE|COLUMN|TYPE)/i.test(migration)) {
+            throw new Error('Generated role migration contains a destructive DROP statement; stopping for review.')
+          }
+
+          const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
+          const migrationModule = candidates[0].name.replace(/\\.ts$/, '')
+          if (!index.includes(migrationModule)) {
+            throw new Error('Generated role migration is not registered in src/migrations/index.ts')
+          }
+
+          const types = fs.readFileSync('src/payload-types.ts', 'utf8')
+          if (!types.includes("'co-author'") || !types.includes("'editor'")) {
+            throw new Error('Payload types do not contain the new editorial role values.')
+          }
+
+          console.log(`Validated migration: ${candidates[0].name}`)
+          console.log('users.role schema and generated role types are present. No DROP statements found.')
+          NODE
+
+      - name: Commit generated types and migration
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/payload-types.ts src/migrations
+          if git diff --cached --quiet; then
+            echo "No generated role migration changes were produced."
+            exit 1
+          fi
+          git commit -m "Add editorial roles and co-author database migration"
+          git push origin HEAD:main
