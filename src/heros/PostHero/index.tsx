@@ -1,5 +1,6 @@
 import { formatDateTime } from 'src/utilities/formatDateTime'
 import React from 'react'
+import Image from 'next/image'
 
 import type { Post } from '@/payload-types'
 
@@ -63,8 +64,10 @@ export const PostHero: React.FC<{
         </div>
       </div>
       <div className="min-h-[80vh] select-none">
-        {heroImage && typeof heroImage !== 'string' && (
+        {heroImage && typeof heroImage !== 'string' ? (
           <Media fill priority imgClassName="-z-10 object-cover" resource={heroImage} />
+        ) : (
+          <Image src="/media/startup-media-hero.webp" alt="" fill priority quality={78} sizes="100vw" className="-z-10 object-cover" />
         )}
         <div className="absolute pointer-events-none left-0 bottom-0 w-full h-1/2 bg-linear-to-t from-black to-transparent" />
       </div>

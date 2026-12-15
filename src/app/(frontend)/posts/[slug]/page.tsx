@@ -14,6 +14,8 @@ import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import PageClient from './page.client'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
+import { PostShare } from '@/components/PostShare'
+import { PostViewTracker } from '@/components/PostViewTracker'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -86,6 +88,13 @@ export default async function Post({ params: paramsPromise, searchParams }: Args
       {draft && <LivePreviewListener />}
 
       <PostHero post={post} />
+
+      {!draft ? (
+        <div className="container mx-auto flex max-w-[48rem] flex-wrap items-center justify-between gap-4 border-b border-slate-200 py-5">
+          <PostShare title={post.title} />
+          <PostViewTracker slug={post.slug} />
+        </div>
+      ) : null}
 
       <div className="flex flex-col items-center gap-4 pt-8">
         <div className="container">
