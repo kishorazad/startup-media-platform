@@ -11,6 +11,9 @@ import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
 import { Subscribers } from './collections/Subscribers'
+import { Videos } from './collections/Videos'
+import { NewsSources } from './collections/NewsSources'
+import { NewsInbox } from './collections/NewsInbox'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
@@ -75,7 +78,7 @@ export default buildConfig({
     },
   }),
   localization: { locales: ['en', 'hi'], defaultLocale: 'en', fallback: true },
-  collections: [Pages, Posts, Media, Categories, Users, Subscribers],
+  collections: [Pages, Posts, Media, Categories, Users, Subscribers, Videos, NewsSources, NewsInbox],
   cors: [getServerSideURL()].filter(Boolean),
   plugins: [
     ...plugins,

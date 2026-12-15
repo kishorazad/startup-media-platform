@@ -11,6 +11,7 @@ import {
 
 import { isStaffUser, postsCreateAccess, postsReadAccess, postsUpdateAccess, staffOnlyAccess } from '@/access/roles'
 import { enforceEditorialOwnership } from './hooks/enforceEditorialOwnership'
+import { indexPostForRAGHook } from './hooks/indexPostForRAG'
 import { Banner } from '../../blocks/Banner/config'
 import { Code } from '../../blocks/Code/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
@@ -226,7 +227,7 @@ export const Posts: CollectionConfig<'posts'> = {
   ],
   hooks: {
     beforeChange: [enforceEditorialOwnership],
-    afterChange: [revalidatePost],
+    afterChange: [revalidatePost, indexPostForRAGHook],
     afterRead: [populateAuthors],
     afterDelete: [revalidateDelete],
   },
