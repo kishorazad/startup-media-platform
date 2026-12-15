@@ -46,7 +46,7 @@ jobs:
           NEXT_PUBLIC_SERVER_URL: https://example.invalid
           POSTGRES_URL: ""
           BLOB_READ_WRITE_TOKEN: ""
-        run: yes '' | script -q -e -c 'pnpm payload migrate:create add_localization_tables --skip-empty --force-accept-warning' /dev/null
+        run: printf '\\r%.0s' {1..40} | script -q -e -c 'pnpm payload migrate:create add_localization_tables --skip-empty --force-accept-warning' /dev/null
 
       - name: Validate the localization migration
         shell: bash
