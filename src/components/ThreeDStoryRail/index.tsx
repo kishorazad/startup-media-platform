@@ -115,7 +115,7 @@ export function ThreeDStoryRail({
   return (
     <section
       ref={containerRef}
-      className="three-d-rail relative min-w-0 overflow-hidden py-5"
+      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5"
       aria-label={label}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}

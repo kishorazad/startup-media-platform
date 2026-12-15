@@ -386,6 +386,21 @@ export default async function HomePage({ searchParams }: HomeProps) {
         </section>
       ))}
 
+      <section className="border-t border-slate-200 bg-[#f5f8f5]">
+        <div className="mx-auto grid max-w-7xl gap-7 px-4 py-12 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:px-8">
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-800">{locale === 'hi' ? 'समुदाय / संस्थापक विचार' : 'COMMUNITY / FOUNDER IDEAS'}</p>
+            <h2 className="mt-3 max-w-2xl text-3xl font-black tracking-tight text-slate-950 sm:text-4xl">{locale === 'hi' ? 'आपके अगले बड़े विचार की शुरुआत यहीं से हो सकती है।' : 'Your next big idea could start with one conversation.'}</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-7 text-slate-600">{locale === 'hi' ? 'अपना स्टार्टअप आइडिया साझा करें, प्रतिक्रिया पाएं और दूसरे बिल्डर्स के साथ जुड़ें।' : 'Share a startup idea, get feedback, like promising projects and meet potential collaborators.'}</p>
+          </div>
+          <div className="rounded-2xl border border-emerald-100 bg-white p-6 shadow-sm">
+            <p className="text-sm font-bold text-slate-900">{locale === 'hi' ? 'आइडिया फीड में शामिल हों' : 'Join the idea feed'}</p>
+            <p className="mt-2 text-xs leading-6 text-slate-500">{locale === 'hi' ? 'यह न्यूज़ फीड से अलग समुदाय सेक्शन है।' : 'A dedicated community space, separate from the newsroom.'}</p>
+            <Link href="/community" className="mt-5 inline-flex rounded-full bg-emerald-800 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-700">{locale === 'hi' ? 'समुदाय खोलें' : 'Explore community'} →</Link>
+          </div>
+        </div>
+      </section>
+
       <section className="border-y border-slate-200 bg-[#10251e] text-white">
         <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
           <div className="mb-7 flex items-end justify-between gap-4">

@@ -444,7 +444,7 @@ export interface User {
   /**
    * Only administrators can assign or change editorial roles.
    */
-  role: 'admin' | 'editor' | 'author' | 'co-author';
+  role: 'admin' | 'editor' | 'author' | 'co-author' | 'reader';
   /**
    * Date the Startup Media account invitation email was sent.
    */
