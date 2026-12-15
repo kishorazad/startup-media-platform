@@ -6,6 +6,7 @@ import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
+import { notFound } from 'next/navigation'
 import PageClient from './page.client'
 
 export const revalidate = 600
@@ -28,6 +29,7 @@ export default async function Page({ searchParams }: Props) {
       where: { slug: { equals: category } },
     })
     categoryID = matchedCategory.docs[0]?.id
+    if (categoryID === undefined) notFound()
   }
 
   const posts = await payload.find({
@@ -37,6 +39,8 @@ export default async function Page({ searchParams }: Props) {
     fallbackLocale: 'en',
     locale,
     limit: 12,
+    page: 1,
+    sort: '-publishedAt',
     overrideAccess: false,
     select: {
       title: true,
@@ -77,7 +81,7 @@ export default async function Page({ searchParams }: Props) {
 
       <div className="container mt-10">
         {posts.totalPages > 1 && posts.page && (
-          <Pagination page={posts.page} totalPages={posts.totalPages} />
+          <Pagination page={posts.page} totalPages={posts.totalPages} locale={locale} category={category} />
         )}
       </div>
     </div>

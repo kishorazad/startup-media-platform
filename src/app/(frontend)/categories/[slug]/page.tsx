@@ -4,12 +4,14 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
+import { Pagination } from '@/components/Pagination'
+import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 
 import type { Category, Post } from '@/payload-types'
 
 type Props = {
   params: Promise<{ slug: string }>
-  searchParams: Promise<{ lang?: string }>
+  searchParams: Promise<{ lang?: string; page?: string }>
 }
 
 const hindiTitles: Record<string, string> = {
@@ -65,7 +67,7 @@ function StoryCard({ post, locale }: { post: Post; locale: 'en' | 'hi' }) {
               src={image}
               alt={post.title}
               fill
-              unoptimized
+              unoptimized={!isOptimizedImageSource(image)}
               sizes="(max-width: 768px) 100vw, 33vw"
               className="object-cover transition duration-500 group-hover:scale-[1.03]"
             />
@@ -91,8 +93,10 @@ function StoryCard({ post, locale }: { post: Post; locale: 'en' | 'hi' }) {
 }
 
 export default async function CategoryDetailPage({ params, searchParams }: Props) {
-  const [{ slug }, { lang }] = await Promise.all([params, searchParams])
+  const [{ slug }, { lang, page: pageParam }] = await Promise.all([params, searchParams])
   const locale: 'en' | 'hi' = lang === 'hi' ? 'hi' : 'en'
+  const page = pageParam ? Number(pageParam) : 1
+  if (!Number.isInteger(page) || page < 1) notFound()
   const payload = await getPayload({ config: configPromise })
 
   const categoryResult = await payload.find({
@@ -112,12 +116,14 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
     draft: false,
     fallbackLocale: 'en',
     locale,
-    limit: 16,
+    limit: 12,
+    page,
     overrideAccess: false,
     sort: '-publishedAt',
     where: { categories: { contains: category.id } },
   })
 
+  if (page > postsResult.totalPages && postsResult.totalPages > 0) notFound()
   const posts = postsResult.docs as Post[]
   const featured = posts[0]
   const rest = posts.slice(1)
@@ -141,7 +147,7 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
               : `The latest reporting, analysis and founder stories from across ${category.title.toLowerCase()}.`}
           </p>
           <p className="mt-5 text-xs font-semibold text-slate-500">
-            {posts.length} {locale === 'hi' ? 'प्रकाशित कहानियाँ' : 'published stories'}
+            {postsResult.totalDocs} {locale === 'hi' ? 'प्रकाशित कहानियाँ' : 'published stories'}
           </p>
         </div>
       </section>
@@ -185,7 +191,7 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
                   {locale === 'hi' ? 'ताज़ा कहानियाँ' : 'Latest stories'}
                 </h2>
                 <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
-                  {rest.slice(4).map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}
+                  {rest.map((post) => <StoryCard key={post.id} post={post} locale={locale} />)}
                 </div>
               </div>
             ) : null}
@@ -203,6 +209,15 @@ export default async function CategoryDetailPage({ params, searchParams }: Props
             </Link>
           </div>
         )}
+        {postsResult.totalPages > 1 ? (
+          <Pagination
+            className="mt-10"
+            page={postsResult.page || page}
+            totalPages={postsResult.totalPages}
+            basePath={`/categories/${slug}`}
+            locale={locale}
+          />
+        ) : null}
       </section>
     </main>
   )
