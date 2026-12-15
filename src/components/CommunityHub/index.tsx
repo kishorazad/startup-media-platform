@@ -234,7 +234,10 @@ export function CommunityHub({
   locale?: 'en' | 'hi'
 }) {
   const [ideas, setIdeas] = useState<Idea[]>([])
-  const [sort, setSort] = useState<'recent' | 'popular'>('recent')
+  const [sort, setSort] = useState<'recent' | 'popular' | 'following'>('recent')
+  const [page, setPage] = useState(1)
+  const [totalPages, setTotalPages] = useState(1)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [title, setTitle] = useState('')
@@ -244,22 +247,32 @@ export function CommunityHub({
   const [postError, setPostError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const reload = useCallback(async () => {
-    setLoading(true)
-    setError('')
+  const loadFeed = useCallback(async (
+    targetSort: 'recent' | 'popular' | 'following' = sort,
+    targetPage = 1,
+    append = false,
+  ) => {
+    if (append) setLoadingMore(true)
+    else {
+      setLoading(true)
+      setError('')
+    }
     try {
-      const response = await fetch('/api/community/ideas?sort=' + sort, { cache: 'no-store' })
+      const response = await fetch('/api/community/ideas?sort=' + targetSort + '&page=' + targetPage, { cache: 'no-store' })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Could not load ideas.')
-      setIdeas(data.ideas || [])
+      setIdeas((current) => append ? [...current, ...(data.ideas || [])] : (data.ideas || []))
+      setPage(Number(data.page || targetPage))
+      setTotalPages(Number(data.totalPages || 1))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not load ideas.')
     } finally {
       setLoading(false)
+      setLoadingMore(false)
     }
   }, [sort])
 
-  useEffect(() => { void reload() }, [reload])
+  useEffect(() => { void loadFeed(sort, 1, false) }, [loadFeed, sort])
 
   const publishIdea = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -280,13 +293,15 @@ export function CommunityHub({
       setBody('')
       setNotice(locale === 'hi' ? 'आपका आइडिया प्रकाशित हो गया।' : 'Your idea has been shared with the community.')
       setSort('recent')
-      await reload()
+      if (sort === 'recent') await loadFeed('recent', 1, false)
     } catch (err) {
       setPostError(err instanceof Error ? err.message : 'Could not publish your idea.')
     } finally {
       setPosting(false)
     }
   }
+
+  const loadMore = () => { if (page < totalPages && !loadingMore) void loadFeed(sort, page + 1, true) }
 
   const updateLike = (id: string, liked: boolean, likes: number) => {
     setIdeas((items) => items.map((item) => item.id === id ? { ...item, liked_by_me: liked, likes } : item))
@@ -304,6 +319,7 @@ export function CommunityHub({
         submit: 'आइडिया साझा करें',
         recent: 'नए आइडिया',
         popular: 'सबसे लोकप्रिय',
+        following: 'मेरे पसंदीदा विषय',
         empty: 'अभी कोई आइडिया नहीं है। पहला आइडिया साझा करें।',
       }
     : {
@@ -317,6 +333,7 @@ export function CommunityHub({
         submit: 'Share idea',
         recent: 'Newest ideas',
         popular: 'Most liked',
+        following: 'Following topics',
         empty: 'No ideas have been shared yet. Be the first to start a discussion.',
       }
 
@@ -379,12 +396,19 @@ export function CommunityHub({
               <div className="flex rounded-full border border-slate-200 bg-white p-1">
                 <button type="button" onClick={() => setSort('recent')} className={'rounded-full px-3 py-2 text-xs font-bold ' + (sort === 'recent' ? 'bg-slate-950 text-white' : 'text-slate-600')}>{strings.recent}</button>
                 <button type="button" onClick={() => setSort('popular')} className={'rounded-full px-3 py-2 text-xs font-bold ' + (sort === 'popular' ? 'bg-slate-950 text-white' : 'text-slate-600')}>{strings.popular}</button>
+                {signedIn ? <button type="button" onClick={() => setSort('following')} className={'rounded-full px-3 py-2 text-xs font-bold ' + (sort === 'following' ? 'bg-slate-950 text-white' : 'text-slate-600')}>{strings.following}</button> : null}
               </div>
             </div>
             {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading community ideas…</div> : null}
             {error ? <div className="rounded-2xl border border-red-100 bg-white p-6 text-sm text-red-600">{error}</div> : null}
             {!loading && !error && ideas.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{strings.empty}</div> : null}
             <div className="space-y-5">{ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} topics={topics} signedIn={signedIn} locale={locale} onLike={updateLike} />)}</div>
+            {page < totalPages ? (
+              <button type="button" onClick={loadMore} disabled={loadingMore}
+                className="mt-6 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:border-emerald-700 disabled:opacity-50">
+                {loadingMore ? (locale === 'hi' ? 'लोड हो रहा है…' : 'Loading…') : (locale === 'hi' ? 'और आइडिया लोड करें' : 'Load more ideas')}
+              </button>
+            ) : null}
           </section>
         </div>
 

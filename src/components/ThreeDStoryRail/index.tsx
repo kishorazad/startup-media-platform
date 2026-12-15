@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { isOptimizedImageSource } from '@/utilities/isOptimizedImage'
 
 export type StoryRailItem = {
   id: string
@@ -156,7 +157,7 @@ export function ThreeDStoryRail({
                       src={item.imageUrl}
                       alt={item.imageAlt || item.title}
                       fill
-                      unoptimized
+                      unoptimized={!isOptimizedImageSource(item.imageUrl)}
                       sizes="(max-width: 640px) 78vw, 410px"
                       draggable={false}
                       className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"

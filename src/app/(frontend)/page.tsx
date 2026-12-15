@@ -408,7 +408,20 @@ export default async function HomePage({ searchParams }: HomeProps) {
             <Link href="/videos" className="text-xs font-bold text-emerald-300 hover:text-white">{locale === 'hi' ? 'सभी वीडियो' : 'All videos'} →</Link>
           </div>
           {videos.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{videos.slice(0, 3).map((video) => <VideoCard key={video.id} video={video} />)}</div>
+            <ThreeDStoryRail
+              label={labels.videoHeading}
+              locale={locale}
+              items={videos.slice(0, 8).map((video) => ({
+                id: String(video.id),
+                href: '/videos/' + video.slug + '?lang=' + locale,
+                title: video.title,
+                description: video.description,
+                imageUrl: video.thumbnailUrl || (video.provider === 'youtube' && video.videoId ? 'https://i.ytimg.com/vi/' + video.videoId + '/hqdefault.jpg' : undefined),
+                imageAlt: video.title,
+                category: video.videoType,
+                meta: video.channelName || 'Startup Media',
+              }))}
+            />
           ) : (
             <div className="rounded-xl border border-white/15 bg-white/5 p-6 text-sm text-emerald-50/75">
               {locale === 'hi' ? 'वीडियो डेस्क तैयार है। एडमिन पैनल से पहला वीडियो जोड़ें।' : 'The video desk is ready. Add the first interview or channel video from the admin panel.'}

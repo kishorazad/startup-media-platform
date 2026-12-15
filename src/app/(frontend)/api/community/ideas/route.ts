@@ -17,61 +17,102 @@ export async function GET(request: Request) {
     const page = Math.max(1, Math.min(50, Number(url.searchParams.get('page') || 1)))
     const limit = 18
     const offset = (page - 1) * limit
-    const sort = url.searchParams.get('sort') === 'popular' ? 'popular' : 'recent'
+    const requestedSort = url.searchParams.get('sort')
+    const sort = requestedSort === 'popular' ? 'popular' : requestedSort === 'following' ? 'following' : 'recent'
+    if (sort === 'following' && !viewerId) {
+      return NextResponse.json({ error: 'Sign in to see ideas from followed topics.' }, { status: 401 })
+    }
     const category = (url.searchParams.get('category') || '').trim().slice(0, 80)
     const sql = neon(process.env.POSTGRES_URL)
+    const queryParts = "SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,\n            COALESCE(u.name, 'Startup Media member') AS author_name,\n            COALESCE(l.like_count, 0)::int AS likes,\n            COALESCE(c.comment_count, 0)::int AS comments,\n            COALESCE(v.view_count, 0)::int AS views,\n            EXISTS(\n              SELECT 1 FROM public.community_idea_likes mine\n              WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}\n            ) AS liked_by_me\n          FROM public.community_ideas i\n          JOIN public.users u ON u.id = i.author_id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id\n          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id"
+    let rows
+    let totals
+    if (sort === 'following') {
+      rows = await sql`
+        SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          COALESCE(u.name, 'Startup Media member') AS author_name,
+          COALESCE(l.like_count, 0)::int AS likes,
+          COALESCE(c.comment_count, 0)::int AS comments,
+          COALESCE(v.view_count, 0)::int AS views,
+          EXISTS(SELECT 1 FROM public.community_idea_likes mine WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}) AS liked_by_me
+        FROM public.community_ideas i
+        JOIN public.users u ON u.id = i.author_id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        WHERE i.status = 'published'
+          AND (${category} = '' OR i.category_slug = ${category})
+          AND EXISTS (
+            SELECT 1 FROM public.community_topic_preferences p
+            WHERE p.user_id = ${viewerId} AND p.topic_slugs ? i.category_slug
+          )
+        ORDER BY i.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `
+      totals = await sql`
+        SELECT COUNT(*)::int AS total
+        FROM public.community_ideas i
+        WHERE i.status = 'published'
+          AND (${category} = '' OR i.category_slug = ${category})
+          AND EXISTS (
+            SELECT 1 FROM public.community_topic_preferences p
+            WHERE p.user_id = ${viewerId} AND p.topic_slugs ? i.category_slug
+          )
+      `
+    } else if (sort === 'popular') {
+      rows = await sql`
+        SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          COALESCE(u.name, 'Startup Media member') AS author_name,
+          COALESCE(l.like_count, 0)::int AS likes,
+          COALESCE(c.comment_count, 0)::int AS comments,
+          COALESCE(v.view_count, 0)::int AS views,
+          EXISTS(SELECT 1 FROM public.community_idea_likes mine WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}) AS liked_by_me
+        FROM public.community_ideas i
+        JOIN public.users u ON u.id = i.author_id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
+        ORDER BY COALESCE(l.like_count, 0) DESC, i.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `
+      totals = await sql`
+        SELECT COUNT(*)::int AS total
+        FROM public.community_ideas
+        WHERE status = 'published' AND (${category} = '' OR category_slug = ${category})
+      `
+    } else {
+      rows = await sql`
+        SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          COALESCE(u.name, 'Startup Media member') AS author_name,
+          COALESCE(l.like_count, 0)::int AS likes,
+          COALESCE(c.comment_count, 0)::int AS comments,
+          COALESCE(v.view_count, 0)::int AS views,
+          EXISTS(SELECT 1 FROM public.community_idea_likes mine WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}) AS liked_by_me
+        FROM public.community_ideas i
+        JOIN public.users u ON u.id = i.author_id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
+        ORDER BY i.created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `
+      totals = await sql`
+        SELECT COUNT(*)::int AS total
+        FROM public.community_ideas
+        WHERE status = 'published' AND (${category} = '' OR category_slug = ${category})
+      `
+    }
 
-    const rows = sort === 'popular'
-      ? await sql`
-          SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
-            COALESCE(u.name, 'Startup Media member') AS author_name,
-            COALESCE(l.like_count, 0)::int AS likes,
-            COALESCE(c.comment_count, 0)::int AS comments,
-            COALESCE(v.view_count, 0)::int AS views,
-            EXISTS(
-              SELECT 1 FROM public.community_idea_likes mine
-              WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}
-            ) AS liked_by_me
-          FROM public.community_ideas i
-          JOIN public.users u ON u.id = i.author_id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
-          WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
-          ORDER BY COALESCE(l.like_count, 0) DESC, i.created_at DESC
-          LIMIT ${limit} OFFSET ${offset}
-        `
-      : await sql`
-          SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
-            COALESCE(u.name, 'Startup Media member') AS author_name,
-            COALESCE(l.like_count, 0)::int AS likes,
-            COALESCE(c.comment_count, 0)::int AS comments,
-            COALESCE(v.view_count, 0)::int AS views,
-            EXISTS(
-              SELECT 1 FROM public.community_idea_likes mine
-              WHERE mine.idea_id = i.id AND mine.user_id = ${viewerId}
-            ) AS liked_by_me
-          FROM public.community_ideas i
-          JOIN public.users u ON u.id = i.author_id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
-          LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
-          WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
-          ORDER BY i.created_at DESC
-          LIMIT ${limit} OFFSET ${offset}
-        `
-
-    const totals = await sql`
-      SELECT COUNT(*)::int AS total
-      FROM public.community_ideas
-      WHERE status = 'published' AND (${category} = '' OR category_slug = ${category})
-    `
+    const total = Number(totals[0]?.total || 0)
     return NextResponse.json({
       ideas: rows,
       page,
-      total: Number(totals[0]?.total || 0),
-      totalPages: Math.max(1, Math.ceil(Number(totals[0]?.total || 0) / limit)),
+      total,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
       signedIn: Boolean(user),
+      sort,
     }, { headers: { 'Cache-Control': 'private, no-store' } })
   } catch (error) {
     console.error('Community feed read failed:', error)
