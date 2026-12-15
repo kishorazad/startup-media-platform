@@ -1,0 +1,69 @@
+name: Generate Payload admin import map
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/generate-admin-importmap.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: generate-payload-admin-importmap
+  cancel-in-progress: false
+
+jobs:
+  generate-importmap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.3
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+          run_install: false
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Generate Payload component import map
+        env:
+          NEXT_PUBLIC_SERVER_URL: https://example.invalid
+          POSTGRES_URL: ""
+          BLOB_READ_WRITE_TOKEN: ""
+        run: |
+          export PAYLOAD_SECRET="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('base64'))")"
+          pnpm generate:importmap
+
+      - name: Verify admin branding components are registered
+        shell: bash
+        run: |
+          grep -q '@/components/AdminBrand/Logo#default' 'src/app/(payload)/admin/importMap.js'
+          grep -q '@/components/AdminBrand/Icon#default' 'src/app/(payload)/admin/importMap.js'
+          grep -q '@/components/BeforeDashboard#default' 'src/app/(payload)/admin/importMap.js'
+          echo "Startup Media admin components are registered in the import map."
+
+      - name: Commit generated import map
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add 'src/app/(payload)/admin/importMap.js'
+          if git diff --cached --quiet; then
+            echo "Import map is already up to date."
+            exit 0
+          fi
+          git commit -m "Register Startup Media admin branding components"
+          git push origin HEAD:main
