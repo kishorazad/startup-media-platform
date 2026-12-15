@@ -4,6 +4,7 @@ import Link from 'next/link'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
+import { NewsletterSignup } from '@/components/NewsletterSignup'
 
 import type { Category, Post } from '@/payload-types'
 
@@ -249,6 +250,8 @@ export default async function HomePage({ searchParams }: HomeProps) {
           </div>
         </section>
       ) : null}
+
+      <NewsletterSignup locale={locale} />
     </main>
   )
 }

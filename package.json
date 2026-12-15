@@ -54,7 +54,8 @@
     "sharp": "0.35.4",
     "tailwind-merge": "^3.4.0",
     "@payloadcms/db-vercel-postgres": "3.96.0",
-    "@payloadcms/storage-vercel-blob": "3.96.0"
+    "@payloadcms/storage-vercel-blob": "3.96.0",
+    "@payloadcms/email-resend": "3.96.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.2.0",

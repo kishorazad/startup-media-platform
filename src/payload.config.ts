@@ -1,4 +1,5 @@
 import { vercelPostgresAdapter } from '@payloadcms/db-vercel-postgres'
+import { resendAdapter } from '@payloadcms/email-resend'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
@@ -9,6 +10,7 @@ import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
 import { Users } from './collections/Users'
+import { Subscribers } from './collections/Subscribers'
 import { Footer } from './Footer/config'
 import { Header } from './Header/config'
 import { plugins } from './plugins'
@@ -61,6 +63,11 @@ export default buildConfig({
     },
   },
   // This config helps us configure global or default features that the other editors can inherit
+  email: resendAdapter({
+    apiKey: process.env.RESEND_API_KEY || '',
+    defaultFromAddress: process.env.EMAIL_FROM_ADDRESS || 'onboarding@resend.dev',
+    defaultFromName: 'Startup Media',
+  }),
   editor: defaultLexical,
   db: vercelPostgresAdapter({
     pool: {
@@ -68,7 +75,7 @@ export default buildConfig({
     },
   }),
   localization: { locales: ['en', 'hi'], defaultLocale: 'en', fallback: true },
-  collections: [Pages, Posts, Media, Categories, Users],
+  collections: [Pages, Posts, Media, Categories, Users, Subscribers],
   cors: [getServerSideURL()].filter(Boolean),
   plugins: [
     ...plugins,
