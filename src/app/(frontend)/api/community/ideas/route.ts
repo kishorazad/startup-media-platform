@@ -31,6 +31,9 @@ export async function GET(request: Request) {
     if (sort === 'following') {
       rows = await sql`
         SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          i.looking_for_team, i.skills_needed,
+          COALESCE(tr.request_count, 0)::int AS team_requests,
+          (i.author_id = ${viewerId}) AS is_mine,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
@@ -41,6 +44,7 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
         WHERE i.status = 'published'
           AND (${category} = '' OR i.category_slug = ${category})
           AND EXISTS (
@@ -63,6 +67,9 @@ export async function GET(request: Request) {
     } else if (sort === 'popular') {
       rows = await sql`
         SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          i.looking_for_team, i.skills_needed,
+          COALESCE(tr.request_count, 0)::int AS team_requests,
+          (i.author_id = ${viewerId}) AS is_mine,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
@@ -73,8 +80,9 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
         WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
-        ORDER BY COALESCE(l.like_count, 0) DESC, i.created_at DESC
+        ORDER BY (COALESCE(l.like_count, 0) * 3 + COALESCE(c.comment_count, 0) * 2 + COALESCE(v.view_count, 0)) DESC, i.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       `
       totals = await sql`
@@ -85,6 +93,9 @@ export async function GET(request: Request) {
     } else {
       rows = await sql`
         SELECT i.id::text AS id, i.title, i.body, i.category_slug, i.created_at,
+          i.looking_for_team, i.skills_needed,
+          COALESCE(tr.request_count, 0)::int AS team_requests,
+          (i.author_id = ${viewerId}) AS is_mine,
           COALESCE(u.name, 'Startup Media member') AS author_name,
           COALESCE(l.like_count, 0)::int AS likes,
           COALESCE(c.comment_count, 0)::int AS comments,
@@ -95,6 +106,7 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS like_count FROM public.community_idea_likes GROUP BY idea_id) l ON l.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
+        LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
         WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
         ORDER BY i.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
@@ -128,11 +140,15 @@ export async function POST(request: Request) {
     const { user } = await payload.auth({ headers: request.headers })
     if (!user) return NextResponse.json({ error: 'Sign in to share a startup idea.' }, { status: 401 })
 
-    let body: { title?: unknown; body?: unknown; category?: unknown }
+    let body: { title?: unknown; body?: unknown; category?: unknown; lookingForTeam?: unknown; skillsNeeded?: unknown }
     try { body = await request.json() } catch { return NextResponse.json({ error: 'Invalid request.' }, { status: 400 }) }
     const title = typeof body.title === 'string' ? body.title.trim() : ''
     const ideaBody = typeof body.body === 'string' ? body.body.trim() : ''
     const category = typeof body.category === 'string' ? body.category.trim() : ''
+    const lookingForTeam = body.lookingForTeam === true
+    const skillsNeeded = Array.isArray(body.skillsNeeded)
+      ? [...new Set(body.skillsNeeded.filter((skill): skill is string => typeof skill === 'string').map((skill) => skill.trim().slice(0, 40)).filter(Boolean))].slice(0, 8)
+      : []
 
     if (title.length < 8 || title.length > 160) return NextResponse.json({ error: 'Title must be 8–160 characters.' }, { status: 400 })
     if (ideaBody.length < 30 || ideaBody.length > 3000) return NextResponse.json({ error: 'Describe your idea in 30–3,000 characters.' }, { status: 400 })
@@ -149,8 +165,8 @@ export async function POST(request: Request) {
 
     const sql = neon(process.env.POSTGRES_URL)
     const rows = await sql`
-      INSERT INTO public.community_ideas (author_id, title, body, category_slug)
-      VALUES (${Number(user.id)}, ${title}, ${ideaBody}, ${category})
+      INSERT INTO public.community_ideas (author_id, title, body, category_slug, looking_for_team, skills_needed)
+      VALUES (${Number(user.id)}, ${title}, ${ideaBody}, ${category}, ${lookingForTeam}, ${JSON.stringify(skillsNeeded)}::jsonb)
       RETURNING id::text AS id, title, body, category_slug, created_at
     `
     return NextResponse.json({ idea: rows[0] }, { status: 201 })
