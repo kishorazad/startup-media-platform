@@ -17,6 +17,11 @@ const dirname = path.dirname(filename)
 export const Media: CollectionConfig = {
   slug: 'media',
   folders: true,
+  admin: {
+    group: 'Media Library',
+    description: 'Public images used across published stories, author profiles and the website.',
+    defaultColumns: ['filename', 'alt', 'updatedAt'],
+  },
   access: {
     create: ({ req }) => canWriteStories(req.user),
     delete: ({ req }) => canWriteStories(req.user),
