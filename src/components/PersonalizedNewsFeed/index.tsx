@@ -138,7 +138,7 @@ export function PersonalizedNewsFeed({
               )
             })}
           </div>
-          <button type="button" onClick={saveTopics} disabled={saving || selected.length === 0}
+          <button type="button" onClick={saveTopics} disabled={saving}
             className="mt-5 w-full rounded-xl bg-slate-950 px-4 py-3 text-xs font-bold text-white disabled:opacity-40">
             {saving ? (locale === 'hi' ? 'सेव हो रहा है…' : 'Saving…') : (locale === 'hi' ? 'रुचियाँ सेव करें' : 'Save my interests')}
           </button>

@@ -78,7 +78,8 @@ export async function POST(request: Request, { params }: Context) {
         updated_at = now()
       RETURNING id::text AS id, message, status, created_at
     `
-    return NextResponse.json({ request: rows[0] }, { status: 201 })
+    const pending = await sql`SELECT COUNT(*)::int AS total FROM public.community_team_requests WHERE idea_id = ${id} AND status = 'pending'`
+    return NextResponse.json({ request: rows[0], team_requests: Number(pending[0]?.total || 0) }, { status: 201 })
   } catch (error) {
     console.error('Team request create failed:', error)
     return NextResponse.json({ error: 'Could not send your collaboration request.' }, { status: 500 })

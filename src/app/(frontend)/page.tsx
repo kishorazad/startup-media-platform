@@ -215,7 +215,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const { posts, categories, videos, partners, mostRead } = await getHomepageData(locale)
   const featured = posts[0]
   const sideStories = posts.slice(1, 4)
-  const latestStories = posts.slice(4, 10)
+  const latestStories = posts.slice(4, 18)
   const shelves = shelfDefinitions.map((shelf) => ({
     ...shelf,
     posts: posts.filter((post) => (post.categories || []).some((item) =>

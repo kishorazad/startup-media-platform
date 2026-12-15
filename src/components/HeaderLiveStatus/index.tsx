@@ -9,6 +9,7 @@ type WeatherSummary = {
   temperature: number
   icon: string
   description: string
+  providerUrl: string
 }
 
 function glyph(icon: string) {
@@ -112,7 +113,7 @@ export function HeaderLiveStatus() {
             <button type="submit" className="rounded-lg bg-emerald-800 px-3 py-2 text-xs font-bold text-white">Save</button>
           </form>
           {weather ? <p className="mt-3 text-[11px] text-slate-500">{weather.description} · {Math.round(weather.temperature)}°C</p> : null}
-          <Link href="/api/weather?city=New%20Delhi" className="mt-3 inline-block text-[10px] font-semibold text-emerald-800 underline">Weather data</Link>
+          <a href={weather?.providerUrl || 'https://open-meteo.com'} target="_blank" rel="noreferrer" className="mt-3 inline-block text-[10px] font-semibold text-emerald-800 underline">Weather data</a>
         </div>
       ) : null}
     </div>

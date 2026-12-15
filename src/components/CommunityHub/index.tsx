@@ -83,6 +83,7 @@ function IdeaCard({
   onLike,
   onView,
   onCommentCount,
+  onTeamRequest,
 }: {
   idea: Idea
   topics: Topic[]
@@ -91,6 +92,7 @@ function IdeaCard({
   onLike: (id: string, liked: boolean, likes: number) => void
   onView: (id: string, views: number) => void
   onCommentCount: (id: string, comments: number) => void
+  onTeamRequest: (id: string, count: number) => void
 }) {
   const [commentsOpen, setCommentsOpen] = useState(false)
   const [comments, setComments] = useState<Comment[]>([])
@@ -206,7 +208,7 @@ function IdeaCard({
       if (!response.ok) throw new Error(data.error || 'Could not send collaboration request.')
       setTeamMessage('')
       setTeamNotice(locale === 'hi' ? 'आपका सहयोग अनुरोध भेज दिया गया।' : 'Your collaboration request has been sent to the founder.')
-      onView(idea.id, idea.views)
+      onTeamRequest(idea.id, Number(data.team_requests || idea.team_requests + 1))
     } catch (error) {
       setTeamError(error instanceof Error ? error.message : 'Could not send collaboration request.')
     } finally {
@@ -472,6 +474,10 @@ export function CommunityHub({
     setIdeas((items) => items.map((item) => item.id === id ? { ...item, comments } : item))
   }
 
+  const updateTeamRequests = (id: string, team_requests: number) => {
+    setIdeas((items) => items.map((item) => item.id === id ? { ...item, team_requests } : item))
+  }
+
   const strings = locale === 'hi'
     ? {
         eyebrow: 'Startup Media / समुदाय',
@@ -597,7 +603,7 @@ export function CommunityHub({
             {loading ? <div className="rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-500">Loading community ideas…</div> : null}
             {error ? <div className="rounded-2xl border border-red-100 bg-white p-6 text-sm text-red-600">{error}</div> : null}
             {!loading && !error && ideas.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">{strings.empty}</div> : null}
-            <div className="space-y-5">{ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} topics={topics} signedIn={signedIn} locale={locale} onLike={updateLike} onView={updateViews} onCommentCount={updateCommentCount} />)}</div>
+            <div className="space-y-5">{ideas.map((idea) => <IdeaCard key={idea.id} idea={idea} topics={topics} signedIn={signedIn} locale={locale} onLike={updateLike} onView={updateViews} onCommentCount={updateCommentCount} onTeamRequest={updateTeamRequests} />)}</div>
             {page < totalPages ? (
               <button type="button" onClick={loadMore} disabled={loadingMore}
                 className="mt-6 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 transition hover:border-emerald-700 disabled:opacity-50">
