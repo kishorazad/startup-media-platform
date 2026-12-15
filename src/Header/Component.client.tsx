@@ -13,6 +13,7 @@ interface HeaderClientProps {
 
 const primaryLinks = [
   { label: 'Latest', href: '/posts' },
+  { label: 'Community', href: '/community' },
   { label: 'For You', href: '/my-feed' },
   { label: 'Startups', href: '/categories/startups' },
   { label: 'Funding', href: '/categories/funding' },
@@ -20,7 +21,6 @@ const primaryLinks = [
   { label: 'Business', href: '/categories/business' },
   { label: 'Leadership', href: '/categories/leadership' },
   { label: 'Videos', href: '/videos' },
-  { label: 'Community', href: '/community' },
   { label: 'All Topics', href: '/categories' },
 ]
 

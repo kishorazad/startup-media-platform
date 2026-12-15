@@ -44,6 +44,9 @@ export async function POST(request: Request, { params }: RouteContext) {
     const post = found.docs[0]
     if (!post) return NextResponse.json({ error: 'Article not found.' }, { status: 404 })
 
+    const { user } = await payload.auth({ headers: request.headers })
+    const viewerID = user ? Number(user.id) : null
+
     // Store only a salted hash, never the visitor token or IP address.
     const visitorHash = createHash('sha256')
       .update(process.env.PAYLOAD_SECRET + ':' + visitorId)
@@ -51,9 +54,10 @@ export async function POST(request: Request, { params }: RouteContext) {
     const viewedOn = new Date().toISOString().slice(0, 10)
     const sql = neon(process.env.POSTGRES_URL)
     await sql`
-      INSERT INTO public.post_views (post_id, visitor_hash, viewed_on)
-      VALUES (${post.id}, ${visitorHash}, ${viewedOn})
-      ON CONFLICT (post_id, visitor_hash, viewed_on) DO NOTHING
+      INSERT INTO public.post_views (post_id, visitor_hash, viewed_on, viewer_id)
+      VALUES (${post.id}, ${visitorHash}, ${viewedOn}, ${viewerID})
+      ON CONFLICT (post_id, visitor_hash, viewed_on)
+      DO UPDATE SET viewer_id = COALESCE(EXCLUDED.viewer_id, public.post_views.viewer_id)
     `
     const rows = await sql`SELECT COUNT(*)::int AS views FROM public.post_views WHERE post_id = ${post.id}`
     return NextResponse.json({ views: Number(rows[0]?.views || 0) }, {

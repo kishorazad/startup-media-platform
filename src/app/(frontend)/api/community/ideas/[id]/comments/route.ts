@@ -15,6 +15,8 @@ export async function GET(_request: Request, { params }: Context) {
   if (!validID(id) || !process.env.POSTGRES_URL) return NextResponse.json({ error: 'Invalid idea.' }, { status: 400 })
   try {
     const sql = neon(process.env.POSTGRES_URL)
+    const idea = await sql`SELECT id FROM public.community_ideas WHERE id = ${id} AND status = 'approved' LIMIT 1`
+    if (!idea.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
     const rows = await sql`
       SELECT c.id::text AS id, c.body, c.created_at,
         COALESCE(u.name, 'Startup Media member') AS author_name
@@ -48,7 +50,7 @@ export async function POST(request: Request, { params }: Context) {
     if (!allowed) return NextResponse.json({ error: 'You are commenting too quickly. Try again in a few minutes.' }, { status: 429 })
 
     const sql = neon(process.env.POSTGRES_URL)
-    const idea = await sql`SELECT id FROM public.community_ideas WHERE id = ${id} AND status = 'published' LIMIT 1`
+    const idea = await sql`SELECT id FROM public.community_ideas WHERE id = ${id} AND status = 'approved' LIMIT 1`
     if (!idea.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
     const rows = await sql`
       INSERT INTO public.community_comments (idea_id, author_id, body)

@@ -545,7 +545,7 @@ export function CommunityHub({
       setBody('')
       setLookingForTeam(false)
       setSkillsInput('')
-      setNotice(locale === 'hi' ? 'आपका आइडिया प्रकाशित हो गया।' : 'Your idea has been shared with the community.')
+      setNotice(locale === 'hi' ? 'आपका आइडिया समीक्षा के लिए भेज दिया गया है। स्वीकृति के बाद यह कम्युनिटी में दिखाई देगा।' : 'Your idea is submitted for review. An editor or community moderator must approve it before it appears in the public feed.')
       setSort('recent')
       if (sort === 'recent') await loadFeed('recent', 1, false)
     } catch (err) {
