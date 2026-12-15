@@ -1,0 +1,81 @@
+name: Regenerate pnpm lockfile for Vercel
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/repair-pnpm-lock.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: regenerate-pnpm-lock
+  cancel-in-progress: false
+
+jobs:
+  regenerate-lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Vercel-compatible pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.10
+          run_install: false
+
+      - name: Pin package manager and regenerate complete lockfile
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const packageJson = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          packageJson.packageManager = 'pnpm@10.34.10'
+          fs.writeFileSync('package.json', JSON.stringify(packageJson, null, 2) + '\n')
+          NODE
+
+          rm -f pnpm-lock.yaml
+          pnpm --version
+          pnpm install --lockfile-only --ignore-scripts --no-frozen-lockfile
+
+      - name: Validate generated lockfile
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs')
+          const lock = fs.readFileSync('pnpm-lock.yaml', 'utf8')
+          if (!/^lockfileVersion:\s*['"]?9\.0/m.test(lock)) {
+            throw new Error('Expected a pnpm v9 lockfile format')
+          }
+          if (/^---\s*$/m.test(lock)) {
+            throw new Error('Unexpected multi-document lockfile; use pnpm 10 output')
+          }
+          if (!lock.includes('next@16.4.6') || !lock.includes('payload@3.96.0')) {
+            throw new Error('Generated lockfile is missing the Next.js or Payload dependency graph')
+          }
+          console.log('Lockfile format and Next.js/Payload dependency entries validated.')
+          NODE
+
+      - name: Commit regenerated lockfile
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json pnpm-lock.yaml
+          if git diff --cached --quiet; then
+            echo "No package-manager changes to commit."
+            exit 0
+          fi
+          git commit -m "Pin pnpm 10 and regenerate Vercel-compatible lockfile"
+          git push origin HEAD:main
