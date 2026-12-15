@@ -1,6 +1,10 @@
 name: Bootstrap Payload website starter
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/bootstrap-payload-starter.yml'
   workflow_dispatch:
 
 permissions:
