@@ -1,4 +1,4 @@
-import type { Access } from 'payload'
+import type { Access, Where } from 'payload'
 
 export type EditorialRole = 'admin' | 'editor' | 'author' | 'co-author'
 
@@ -61,15 +61,19 @@ export const usersUpdateAccess: Access = ({ req }) => {
 
 export const postsReadAccess: Access = ({ req }) => {
   const user = asRoleUser(req.user)
-  if (!user) return { _status: { equals: 'published' } }
+  if (!user) {
+    const where: Where = { _status: { equals: 'published' } }
+    return where
+  }
   if (isStaffUser(user)) return true
 
-  return {
+  const where: Where = {
     or: [
       { _status: { equals: 'published' } },
       { authors: { contains: user.id } },
     ],
   }
+  return where
 }
 
 export const postsCreateAccess: Access = ({ req }) => canWriteStories(req.user)
@@ -81,12 +85,13 @@ export const postsUpdateAccess: Access = ({ req }) => {
 
   // Authors and co-authors may collaborate on their own assigned drafts.
   // Published stories remain under editor/admin control.
-  return {
+  const where: Where = {
     and: [
       { authors: { contains: user.id } },
       { _status: { not_equals: 'published' } },
     ],
   }
+  return where
 }
 
 export const pagesReadAccess: Access = ({ req }) => {
