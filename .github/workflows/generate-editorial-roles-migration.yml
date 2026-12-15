@@ -95,12 +95,12 @@ jobs:
           if (!migration.includes('"role"')) {
             throw new Error('Generated migration does not include the users.role field.')
           }
-          if (/DROP\\s+(TABLE|COLUMN|TYPE)/i.test(migration)) {
+          if (/DROP\s+(TABLE|COLUMN|TYPE)/i.test(migration)) {
             throw new Error('Generated role migration contains a destructive DROP statement; stopping for review.')
           }
 
           const index = fs.readFileSync(path.join(dir, 'index.ts'), 'utf8')
-          const migrationModule = candidates[0].name.replace(/\\.ts$/, '')
+          const migrationModule = candidates[0].name.replace(/\.ts$/, '')
           if (!index.includes(migrationModule)) {
             throw new Error('Generated role migration is not registered in src/migrations/index.ts')
           }
