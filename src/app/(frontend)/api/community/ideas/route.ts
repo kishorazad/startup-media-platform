@@ -49,7 +49,7 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
-        WHERE i.status = 'published'
+        WHERE i.status = 'approved'
           AND (${category} = '' OR i.category_slug = ${category})
           AND EXISTS (
             SELECT 1 FROM public.community_topic_preferences p
@@ -61,7 +61,7 @@ export async function GET(request: Request) {
       totals = await sql`
         SELECT COUNT(*)::int AS total
         FROM public.community_ideas i
-        WHERE i.status = 'published'
+        WHERE i.status = 'approved'
           AND (${category} = '' OR i.category_slug = ${category})
           AND EXISTS (
             SELECT 1 FROM public.community_topic_preferences p
@@ -89,14 +89,14 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
-        WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
+        WHERE i.status = 'approved' AND (${category} = '' OR i.category_slug = ${category})
         ORDER BY (COALESCE(l.like_count, 0) * 3 + COALESCE(c.comment_count, 0) * 2 + COALESCE(v.view_count, 0)) DESC, i.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       `
       totals = await sql`
         SELECT COUNT(*)::int AS total
         FROM public.community_ideas
-        WHERE status = 'published' AND (${category} = '' OR category_slug = ${category})
+        WHERE status = 'approved' AND (${category} = '' OR category_slug = ${category})
       `
     } else {
       rows = await sql`
@@ -119,14 +119,14 @@ export async function GET(request: Request) {
         LEFT JOIN (SELECT idea_id, COUNT(*) AS comment_count FROM public.community_comments WHERE status = 'published' GROUP BY idea_id) c ON c.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS view_count FROM public.community_idea_views GROUP BY idea_id) v ON v.idea_id = i.id
         LEFT JOIN (SELECT idea_id, COUNT(*) AS request_count FROM public.community_team_requests WHERE status = 'pending' GROUP BY idea_id) tr ON tr.idea_id = i.id
-        WHERE i.status = 'published' AND (${category} = '' OR i.category_slug = ${category})
+        WHERE i.status = 'approved' AND (${category} = '' OR i.category_slug = ${category})
         ORDER BY i.created_at DESC
         LIMIT ${limit} OFFSET ${offset}
       `
       totals = await sql`
         SELECT COUNT(*)::int AS total
         FROM public.community_ideas
-        WHERE status = 'published' AND (${category} = '' OR category_slug = ${category})
+        WHERE status = 'approved' AND (${category} = '' OR category_slug = ${category})
       `
     }
 

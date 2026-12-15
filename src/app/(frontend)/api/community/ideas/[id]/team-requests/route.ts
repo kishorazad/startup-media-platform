@@ -20,7 +20,7 @@ export async function GET(request: Request, { params }: Context) {
     const { user } = await payload.auth({ headers: request.headers })
     if (!user) return NextResponse.json({ error: 'Sign in to view collaboration requests.' }, { status: 401 })
     const sql = neon(process.env.POSTGRES_URL)
-    const idea = await sql`SELECT author_id FROM public.community_ideas WHERE id = ${id} AND status = 'published' LIMIT 1`
+    const idea = await sql`SELECT author_id FROM public.community_ideas WHERE id = ${id} AND status = 'approved' LIMIT 1`
     if (!idea.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
     if (Number(idea[0].author_id) !== Number(user.id)) {
       return NextResponse.json({ error: 'Only the idea owner can view team requests.' }, { status: 403 })
@@ -62,7 +62,7 @@ export async function POST(request: Request, { params }: Context) {
     const ideas = await sql`
       SELECT author_id, looking_for_team
       FROM public.community_ideas
-      WHERE id = ${id} AND status = 'published'
+      WHERE id = ${id} AND status = 'approved'
       LIMIT 1
     `
     if (!ideas.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
@@ -102,7 +102,7 @@ export async function PATCH(request: Request, { params }: Context) {
     if (!validID(requestId) || !status) return NextResponse.json({ error: 'Choose a valid request and decision.' }, { status: 400 })
 
     const sql = neon(process.env.POSTGRES_URL)
-    const owner = await sql`SELECT author_id FROM public.community_ideas WHERE id = ${id} AND status = 'published' LIMIT 1`
+    const owner = await sql`SELECT author_id FROM public.community_ideas WHERE id = ${id} AND status = 'approved' LIMIT 1`
     if (!owner.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
     if (Number(owner[0].author_id) !== Number(user.id)) return NextResponse.json({ error: 'Only the idea owner can manage requests.' }, { status: 403 })
 

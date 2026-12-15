@@ -17,7 +17,7 @@ export async function GET() {
           (SELECT COUNT(*) FROM public.community_comments c WHERE c.idea_id = i.id AND c.status = 'published') AS comments,
           (SELECT COUNT(*) FROM public.community_idea_views v WHERE v.idea_id = i.id AND v.viewed_on >= CURRENT_DATE - 30) AS views
         FROM public.community_ideas i
-        WHERE i.status = 'published' AND i.created_at >= now() - interval '30 days'
+        WHERE i.status = 'approved' AND i.created_at >= now() - interval '30 days'
       )
       SELECT category_slug,
         COUNT(*)::int AS ideas,

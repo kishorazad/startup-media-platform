@@ -22,7 +22,7 @@ async function canAccessTeamRoom(request: Request, ideaID: string) {
         WHERE r.idea_id = i.id AND r.requester_id = ${Number(user.id)} AND r.status = 'accepted'
       ) AS is_member
     FROM public.community_ideas i
-    WHERE i.id = ${ideaID} AND i.status = 'published'
+    WHERE i.id = ${ideaID} AND i.status = 'approved'
     LIMIT 1
   `
   if (!rows.length) return { user, allowed: false }

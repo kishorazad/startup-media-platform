@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: Context) {
     if (!allowed) return NextResponse.json({ error: 'Too many reactions. Try again later.' }, { status: 429 })
 
     const sql = neon(process.env.POSTGRES_URL)
-    const idea = await sql`SELECT id FROM public.community_ideas WHERE id = ${id} AND status = 'published' LIMIT 1`
+    const idea = await sql`SELECT id FROM public.community_ideas WHERE id = ${id} AND status = 'approved' LIMIT 1`
     if (!idea.length) return NextResponse.json({ error: 'Idea not found.' }, { status: 404 })
 
     const inserted = await sql`
