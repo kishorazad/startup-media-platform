@@ -1,6 +1,15 @@
 name: TypeScript validation
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'tsconfig.json'
+      - 'next.config.*'
+      - '.github/workflows/typecheck.yml'
   push:
     branches: [main]
     paths:
@@ -23,7 +32,7 @@ jobs:
   typecheck:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out main
+      - name: Check out commit under test
         uses: actions/checkout@v4
 
       - name: Set up Node.js
