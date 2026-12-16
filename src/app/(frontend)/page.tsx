@@ -11,6 +11,7 @@ import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker'
 import { WeatherPanel } from '@/components/WeatherPanel'
 import { ThreeDStoryRail } from '@/components/ThreeDStoryRail'
+import { HomepageHeroCarousel } from '@/components/HomepageHeroCarousel'
 
 import type { Category, Post, Video } from '@/payload-types'
 
@@ -146,12 +147,11 @@ function VideoCard({ video }: { video: Video }) {
 const getHomepageData = unstable_cache(
   async (locale: 'en' | 'hi') => {
     const payload = await getPayload({ config: configPromise })
-    const [postsResult, categoriesResult, videosResult, partnerResult] = await Promise.all([
+    const [postsResult, videosResult, partnerResult] = await Promise.all([
       payload.find({
         collection: 'posts', depth: 1, draft: false, fallbackLocale: 'en',
         limit: 24, locale, overrideAccess: false, sort: '-publishedAt',
       }),
-      payload.find({ collection: 'categories', depth: 0, limit: 30, overrideAccess: false, sort: 'title' }),
       payload.find({
         collection: 'videos', depth: 1, draft: false, fallbackLocale: 'en', locale, limit: 4, overrideAccess: false,
         sort: '-publishedAt', where: { _status: { equals: 'published' } },
@@ -198,7 +198,6 @@ const getHomepageData = unstable_cache(
 
     return {
       posts: postsResult.docs as Post[],
-      categories: categoriesResult.docs as Category[],
       videos: videosResult.docs as Video[],
       partners: partnerResult.docs as Array<{ id: number; name: string; homepageUrl?: string | null }>,
       mostRead,
@@ -212,7 +211,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
   const { lang } = await searchParams
   const locale: 'en' | 'hi' = lang === 'hi' ? 'hi' : 'en'
   const labels = copy[locale]
-  const { posts, categories, videos, partners, mostRead } = await getHomepageData(locale)
+  const { posts, videos, partners, mostRead } = await getHomepageData(locale)
   const featured = posts[0]
   const sideStories = posts.slice(1, 4)
   const latestStories = posts.slice(4, 18)
@@ -235,20 +234,18 @@ export default async function HomePage({ searchParams }: HomeProps) {
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
-      <section className="relative isolate min-h-[390px] overflow-hidden bg-[#10251e] text-white sm:min-h-[450px]">
-        <Image src="https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=1600&q=75" alt="Indian startup founders collaborating in a modern workspace" fill priority quality={75} sizes="100vw" className="object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071b14]/70 via-[#0b241b]/50 to-[#0b241b]/90" />
-        <div className="relative mx-auto flex min-h-[390px] max-w-7xl items-end px-4 pb-12 pt-28 sm:min-h-[450px] sm:px-6 lg:min-h-[470px] lg:px-8 lg:pb-16">
-          <div className="max-w-3xl">
-            <p className="text-[11px] font-black uppercase tracking-[0.24em] text-emerald-300">{labels.eyebrow}</p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-black leading-[1.04] tracking-[-0.05em] text-white sm:text-5xl lg:text-6xl">{labels.heading}</h1>
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <Link href="/posts" className="inline-flex rounded-full bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950 transition hover:bg-white">{labels.viewAll} →</Link>
-              <Link href="/videos" className="text-sm font-bold text-white/90 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-200">{labels.videoHeading}</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomepageHeroCarousel
+        locale={locale}
+        items={posts.slice(0, 4).map((post) => ({
+          id: String(post.id),
+          href: '/posts/' + post.slug + '?lang=' + locale,
+          title: post.title,
+          description: post.meta?.description,
+          imageUrl: getPostImage(post)?.url,
+          imageAlt: getPostImage(post)?.alt,
+          category: getCategory(post),
+        }))}
+      />
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)] lg:px-8">
           <BreakingNewsTicker posts={posts.slice(0, 8)} locale={locale} />
@@ -256,16 +253,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
-        {categories.length > 0 ? (
-          <nav aria-label="Topics" className="mb-9 flex flex-wrap gap-2">
-            {categories.map((category) => (
-              <Link key={category.id} href={`/categories/${category.slug}?lang=${locale}`} className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 transition hover:border-emerald-700 hover:bg-emerald-50 hover:text-emerald-800">{category.title}</Link>
-            ))}
-            <Link href="/categories" className="rounded-full border border-emerald-800 px-4 py-2 text-xs font-bold text-emerald-800">{labels.topics} →</Link>
-          </nav>
-        ) : null}
-
+      <section className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">
         {featured ? (
           <>
             <div className="mb-5 flex items-center justify-between border-b border-slate-200 pb-3">
@@ -275,7 +263,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
             <div className="grid gap-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
               <article className="group">
                 <Link href={`/posts/${featured.slug}?lang=${locale}`} className="block">
-                  <div className="relative aspect-[16/9] overflow-hidden rounded-2xl bg-slate-100"><StoryImage post={featured} priority /></div>
+                  <div className="relative aspect-[16/10] overflow-hidden rounded-2xl bg-slate-100 sm:aspect-[16/9]"><StoryImage post={featured} priority /></div>
                   <StoryMeta post={featured} locale={locale} />
                   <h2 className="mt-3 max-w-4xl text-3xl font-black leading-tight tracking-[-0.04em] text-slate-950 transition group-hover:text-emerald-800 sm:text-4xl">{featured.title}</h2>
                   {featured.meta?.description ? <p className="mt-3 max-w-3xl text-base leading-7 text-slate-600">{featured.meta.description}</p> : null}
@@ -289,8 +277,10 @@ export default async function HomePage({ searchParams }: HomeProps) {
                       <article key={post.id} className="py-5">
                         <Link href={`/posts/${post.slug}?lang=${locale}`} className="group">
                           <p className="text-[11px] font-black uppercase tracking-[0.15em] text-emerald-700">0{index + 1} / {getCategory(post)}</p>
-                          <h3 className="mt-2 text-xl font-extrabold leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800">{post.title}</h3>
-                          <p className="mt-2 text-xs text-slate-500">{dateLabel(post.publishedAt || post.createdAt, locale)}</p>
+                          <h3 className="mt-2 line-clamp-2 text-lg font-extrabold leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800">{post.title}</h3>
+                          {post.meta?.description ? <p className="mt-2 line-clamp-2 text-xs leading-5 text-slate-600">{post.meta.description}</p> : null}
+                          <span className="mt-2 inline-flex text-xs font-bold text-emerald-800">{locale === 'hi' ? 'और पढ़ें' : 'Read more'} →</span>
+                          <p className="mt-2 text-[11px] text-slate-500">{dateLabel(post.publishedAt || post.createdAt, locale)}</p>
                         </Link>
                       </article>
                     ))}
@@ -309,7 +299,7 @@ export default async function HomePage({ searchParams }: HomeProps) {
 
       {latestStories.length > 0 ? (
         <section id="latest" className="border-t border-slate-200 bg-slate-50">
-          <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
             <div className="mb-7 flex items-end justify-between">
               <div><p className="text-[11px] font-black uppercase tracking-[0.2em] text-emerald-800">{labels.eyebrow}</p><h2 className="mt-2 text-3xl font-black tracking-tight text-slate-950">{labels.latest}</h2></div>
               <Link href="/posts" className="text-sm font-bold text-emerald-800 hover:text-slate-950">{labels.viewAll} →</Link>

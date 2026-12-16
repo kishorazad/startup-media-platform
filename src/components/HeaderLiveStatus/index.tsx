@@ -26,10 +26,10 @@ export function HeaderLiveStatus() {
   const [city, setCity] = useState('New Delhi')
   const [weather, setWeather] = useState<WeatherSummary | null>(null)
   const [clock, setClock] = useState('')
+  const [dateLabel, setDateLabel] = useState('')
   const [chooserOpen, setChooserOpen] = useState(false)
   const [cityInput, setCityInput] = useState('New Delhi')
   const [loading, setLoading] = useState(false)
-  const [timeZone, setTimeZone] = useState('')
   const chooserRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -38,14 +38,14 @@ export function HeaderLiveStatus() {
       setCity(stored)
       setCityInput(stored)
     }
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kolkata'
-    setTimeZone(zone)
     const updateClock = () => {
+      const now = new Date()
       setClock(new Intl.DateTimeFormat('en-IN', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
-      }).format(new Date()))
+      }).format(now))
+      setDateLabel(new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' }).format(now))
     }
     updateClock()
     const timer = window.setInterval(updateClock, 30_000)
@@ -94,13 +94,13 @@ export function HeaderLiveStatus() {
         className="flex min-w-0 items-center gap-1.5 rounded-full px-1.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-white hover:text-emerald-800 sm:gap-2 sm:text-[11px]"
         aria-expanded={chooserOpen} aria-label="Choose your city and view local weather">
         <span className="text-sm" aria-hidden="true">{weather ? glyph(weather.icon) : '📍'}</span>
-        <span className="max-w-[94px] truncate sm:max-w-[120px]">{weather?.city || city}</span>
+        <span className="hidden max-w-[120px] truncate sm:inline">{weather?.city || city}</span>
         <span className="font-black tabular-nums text-slate-900">{weather ? Math.round(weather.temperature) + '°' : loading ? '…' : ''}</span>
       </button>
       <span className="hidden h-4 w-px bg-slate-300 sm:block" aria-hidden="true"/>
       <div className="min-w-[62px] text-right">
         <p className="text-[10px] font-black tabular-nums text-slate-900 sm:text-[11px]">{clock || '--:--'}</p>
-        <p className="max-w-20 truncate text-[8px] font-bold uppercase tracking-wider text-slate-400 sm:max-w-28">{timeZone.split('/').pop()?.replace(/_/g, ' ') || 'Local time'}</p>
+        <p className="text-[8px] font-bold uppercase tracking-wider text-slate-400 sm:text-[9px]">{dateLabel || 'Today'}</p>
       </div>
       {chooserOpen ? (
         <div className="absolute right-0 top-full z-50 mt-3 w-[min(88vw,290px)] rounded-2xl border border-slate-200 bg-white p-4 text-left shadow-2xl">
