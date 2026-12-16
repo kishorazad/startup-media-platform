@@ -64,6 +64,12 @@ export function HomepageHeroCarousel({ items, locale = 'en' }: { items: HeroItem
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false) }}
+      onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return
+        if (event.key === 'ArrowLeft') { event.preventDefault(); previous() }
+        if (event.key === 'ArrowRight') { event.preventDefault(); next() }
+      }}
+      tabIndex={0}
       onPointerDown={begin}
       onPointerMove={move}
       onPointerUp={finish}
