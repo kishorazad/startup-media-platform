@@ -94,7 +94,7 @@ export function HeaderLiveStatus() {
         className="flex min-w-0 items-center gap-1.5 rounded-full px-1.5 py-1 text-[10px] font-semibold text-slate-600 transition hover:bg-white hover:text-emerald-800 sm:gap-2 sm:text-[11px]"
         aria-expanded={chooserOpen} aria-label="Choose your city and view local weather">
         <span className="text-sm" aria-hidden="true">{weather ? glyph(weather.icon) : '📍'}</span>
-        <span className="max-w-[58px] truncate sm:max-w-[120px]">{weather?.city || city}</span>
+        <span className="hidden max-w-[120px] truncate sm:inline">{weather?.city || city}</span>
         <span className="font-black tabular-nums text-slate-900">{weather ? Math.round(weather.temperature) + '°' : loading ? '…' : ''}</span>
       </button>
       <span className="hidden h-4 w-px bg-slate-300 sm:block" aria-hidden="true"/>
