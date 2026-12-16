@@ -57,6 +57,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
 
         <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
           <div className="shrink-0"><HeaderLiveStatus /></div>
+          <Link href="/search" aria-label="Search Startup Media"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-base text-slate-700 transition hover:border-emerald-700 hover:text-emerald-800 sm:hidden">
+            <span aria-hidden="true">⌕</span>
+          </Link>
           <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center gap-5 lg:flex">
           {primaryLinks.map((item) => (
             <Link
