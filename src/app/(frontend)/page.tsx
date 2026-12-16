@@ -11,6 +11,7 @@ import { NewsletterSignup } from '@/components/NewsletterSignup'
 import { BreakingNewsTicker } from '@/components/BreakingNewsTicker'
 import { WeatherPanel } from '@/components/WeatherPanel'
 import { ThreeDStoryRail } from '@/components/ThreeDStoryRail'
+import { HomepageHeroCarousel } from '@/components/HomepageHeroCarousel'
 
 import type { Category, Post, Video } from '@/payload-types'
 
@@ -233,20 +234,18 @@ export default async function HomePage({ searchParams }: HomeProps) {
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLD).replace(/</g, '\\u003c') }} />
-      <section className="relative isolate min-h-[270px] overflow-hidden bg-[#10251e] text-white sm:min-h-[360px]">
-        <Image src="https://images.unsplash.com/photo-1572021335469-31706a17aaef?auto=format&fit=crop&w=1600&q=75" alt="Indian startup founders collaborating in a modern workspace" fill priority quality={75} sizes="100vw" className="object-cover object-center" />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#071b14]/70 via-[#0b241b]/50 to-[#0b241b]/90" />
-        <div className="relative mx-auto flex min-h-[270px] max-w-7xl items-end px-4 pb-7 pt-16 sm:min-h-[360px] sm:px-6 sm:pb-10 lg:min-h-[420px] lg:px-8 lg:pb-14">
-          <div className="max-w-3xl">
-            <p className="text-[11px] font-black uppercase tracking-[0.24em] text-emerald-300">{labels.eyebrow}</p>
-            <h1 className="mt-4 max-w-3xl text-3xl font-black leading-[1.04] tracking-[-0.05em] text-white sm:text-5xl lg:text-6xl">{labels.heading}</h1>
-            <div className="mt-7 flex flex-wrap items-center gap-4">
-              <Link href="/posts" className="inline-flex rounded-full bg-emerald-400 px-5 py-3 text-sm font-black text-emerald-950 transition hover:bg-white">{labels.viewAll} →</Link>
-              <Link href="/videos" className="text-sm font-bold text-white/90 underline decoration-emerald-300 underline-offset-4 hover:text-emerald-200">{labels.videoHeading}</Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <HomepageHeroCarousel
+        locale={locale}
+        items={posts.slice(0, 4).map((post) => ({
+          id: String(post.id),
+          href: '/posts/' + post.slug + '?lang=' + locale,
+          title: post.title,
+          description: post.meta?.description,
+          imageUrl: getPostImage(post)?.url,
+          imageAlt: getPostImage(post)?.alt,
+          category: getCategory(post),
+        }))}
+      />
       <section className="border-b border-slate-200 bg-slate-50">
         <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 sm:px-6 lg:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)] lg:px-8">
           <BreakingNewsTicker posts={posts.slice(0, 8)} locale={locale} />
