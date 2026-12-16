@@ -83,6 +83,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
             Editor Login
           </Link>
           </div>
+        </div>
       </div>
 
       <div className="border-t border-slate-100 lg:hidden">
