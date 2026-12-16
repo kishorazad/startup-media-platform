@@ -195,7 +195,7 @@ export function ThreeDStoryRail({
   return (
     <section
       ref={containerRef}
-      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-5 [overscroll-behavior-x:contain]"
+      className="three-d-rail touch-pan-y relative min-w-0 overflow-hidden py-2 sm:py-5 [overscroll-behavior-x:contain]"
       aria-label={label}
       aria-roledescription="carousel"
       onMouseEnter={() => setHovered(true)}
@@ -222,7 +222,7 @@ export function ThreeDStoryRail({
       }}
       tabIndex={0}
     >
-      <div className="relative mx-auto h-[378px] w-full max-w-6xl select-none [perspective:1500px] sm:h-[440px]">
+      <div className="relative mx-auto h-[300px] w-full max-w-6xl select-none [perspective:1500px] sm:h-[410px]">
         {items.map((item, index) => {
           const isActive = index === active
           const position = positionFor(index)
@@ -240,7 +240,7 @@ export function ThreeDStoryRail({
                 draggable={false}
                 onDragStart={(event) => event.preventDefault()}
               >
-                <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950">
+                <div className="relative aspect-[16/9] overflow-hidden bg-gradient-to-br from-emerald-950 via-slate-800 to-slate-950">
                   {item.imageUrl ? (
                     <Image
                       src={item.imageUrl}
@@ -260,9 +260,9 @@ export function ThreeDStoryRail({
                     </span>
                   ) : null}
                 </div>
-                <div className="p-4 sm:p-6">
+                <div className="p-3 sm:p-6">
                   {item.meta ? <p className="text-[10px] font-bold uppercase tracking-[.14em] text-emerald-800">{item.meta}</p> : null}
-                  <h3 className="mt-2 line-clamp-3 text-lg font-black leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800 sm:text-2xl">
+                  <h3 className="mt-2 line-clamp-2 text-base font-black leading-snug tracking-tight text-slate-950 group-hover:text-emerald-800 sm:line-clamp-3 sm:text-2xl">
                     {item.title}
                   </h3>
                   {item.description ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{item.description}</p> : null}
