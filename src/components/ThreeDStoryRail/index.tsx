@@ -61,6 +61,12 @@ export function ThreeDStoryRail({
     track.scrollBy({ left: direction * amount, behavior: 'smooth' })
   }
 
+  const handleTrackKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.target instanceof HTMLElement && /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return
+    if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1) }
+    if (event.key === 'ArrowRight') { event.preventDefault(); move(1) }
+  }
+
   const beginDrag = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType !== 'mouse' || event.button !== 0) return
     const track = trackRef.current
@@ -98,6 +104,9 @@ export function ThreeDStoryRail({
     <section className="relative min-w-0" aria-label={label}>
       <div
         ref={trackRef}
+        tabIndex={0}
+        aria-label={label + ' — use left and right arrow keys to scroll'}
+        onKeyDown={handleTrackKeyDown}
         className="flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ scrollBehavior: 'smooth', touchAction: 'pan-x pan-y' }}
         onPointerDown={beginDrag}
