@@ -12,12 +12,14 @@ import PageClient from './page.client'
 export const revalidate = 600
 
 type Props = {
-  searchParams: Promise<{ lang?: string; category?: string }>
+  searchParams: Promise<{ lang?: string; category?: string; page?: string }>
 }
 
 export default async function Page({ searchParams }: Props) {
-  const { lang, category } = await searchParams
+  const { lang, category, page: pageParam } = await searchParams
   const locale = lang === 'hi' ? 'hi' : 'en'
+  const page = pageParam === undefined ? 1 : Number(pageParam)
+  if (!Number.isSafeInteger(page) || page < 1) notFound()
   const payload = await getPayload({ config: configPromise })
 
   let categoryID: number | undefined
@@ -39,7 +41,7 @@ export default async function Page({ searchParams }: Props) {
     fallbackLocale: 'en',
     locale,
     limit: 12,
-    page: 1,
+    page,
     sort: '-publishedAt',
     overrideAccess: false,
     select: {
