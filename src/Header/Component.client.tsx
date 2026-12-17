@@ -58,19 +58,26 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
         <div className="flex min-w-0 items-center justify-end gap-2 sm:gap-3">
           <div className="shrink-0"><HeaderLiveStatus /></div>
           <Link href="/search" aria-label="Search Startup Media"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-slate-200 text-base text-slate-700 transition hover:border-emerald-700 hover:text-emerald-800 sm:hidden">
-            <span aria-hidden="true">⌕</span>
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-700 transition hover:border-emerald-700 hover:text-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 sm:hidden">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" strokeLinecap="round" />
+            </svg>
           </Link>
           <nav aria-label="Main navigation" className="hidden flex-1 items-center justify-center gap-5 lg:flex">
-          {primaryLinks.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="whitespace-nowrap text-[13px] font-semibold text-slate-700 transition hover:text-emerald-700"
-            >
-              {item.label}
-            </Link>
-          ))}
+          {primaryLinks.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(item.href + '/')
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={'whitespace-nowrap text-[13px] font-semibold transition hover:text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-4 ' + (active ? 'text-emerald-800' : 'text-slate-700')}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
           </nav>
 
         <div className="hidden min-w-max items-center gap-2 sm:flex">
@@ -91,12 +98,20 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data }) => {
       </div>
 
       <div className="border-t border-slate-100 lg:hidden">
-        <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl gap-5 overflow-x-auto px-4 py-3 text-xs font-semibold text-slate-700 sm:px-6">
-          {primaryLinks.map((item) => (
-            <Link key={item.label} href={item.href} className="whitespace-nowrap hover:text-emerald-700">
-              {item.label}
-            </Link>
-          ))}
+        <nav aria-label="Mobile navigation" className="mx-auto flex max-w-7xl snap-x snap-mandatory gap-1 overflow-x-auto overscroll-x-contain px-3 py-2 text-xs font-semibold text-slate-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:px-6">
+          {primaryLinks.map((item) => {
+            const active = pathname === item.href || pathname.startsWith(item.href + '/')
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? 'page' : undefined}
+                className={'min-h-11 shrink-0 snap-start rounded-full px-3 py-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1 ' + (active ? 'bg-emerald-50 text-emerald-800' : 'text-slate-700 hover:bg-slate-50 hover:text-emerald-700')}
+              >
+                {item.label}
+              </Link>
+            )
+          })}
         </nav>
       </div>
     </header>
