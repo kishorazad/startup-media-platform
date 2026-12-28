@@ -31,8 +31,8 @@ export const Pagination: React.FC<{
     params.set('lang', locale)
     if (basePath === '/posts' && category) params.set('category', category)
     if (basePath === '/posts') {
-      const query = params.toString()
-      return targetPage === 1 ? '/posts?' + query : '/posts/page/' + targetPage + '?' + query
+      if (targetPage > 1) params.set('page', String(targetPage))
+      return '/posts?' + params.toString()
     }
     Object.entries(filters || {}).forEach(([key, value]) => { if (value) params.set(key, value) })
     if (targetPage > 1) params.set('page', String(targetPage))
